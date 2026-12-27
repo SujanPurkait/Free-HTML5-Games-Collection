@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Color Mix Lab Brain</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:#0a1030;color:#fff;overflow:hidden}
+#app{max-width:480px;margin:0 auto;height:100dvh;position:relative;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+background:
+ radial-gradient(420px 300px at 15% 0%,rgba(0,220,255,.35),transparent 60%),
+ radial-gradient(420px 340px at 90% 12%,rgba(190,60,255,.38),transparent 60%),
+ radial-gradient(500px 420px at 50% 105%,rgba(0,255,190,.25),transparent 60%),
+ linear-gradient(180deg,#1a2a7a 0%,#101c5e 42%,#0a1038 100%)}
+#app::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+background-image:radial-gradient(circle,rgba(255,255,255,.55) 1.2px,transparent 1.6px),radial-gradient(circle,rgba(140,230,255,.5) 1px,transparent 1.4px);
+background-size:90px 90px,60px 60px;background-position:10px 20px,40px 55px}
+/* header */
+header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;z-index:2}
+.iconBtn{width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.65);cursor:pointer;font-size:20px;color:#fff;flex:0 0 auto;
+background:radial-gradient(circle at 32% 28%,#7fd8ff,#1473e6 62%,#0a3fa8);box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 2px 3px rgba(255,255,255,.7)}
+.iconBtn:active{transform:scale(.93)}
+.logo{text-align:center;line-height:.95;filter:drop-shadow(0 3px 0 rgba(0,20,80,.85)) drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.logo .l1{font-size:clamp(24px,7.4vw,34px);font-weight:900;letter-spacing:.5px}
+.logo .c1{color:#fff}.logo .c2{color:#ffc61a}.logo .c3{color:#ff5fd2}
+.logo .l2{display:inline-block;margin-top:3px;font-size:clamp(14px,4.4vw,19px);font-weight:900;letter-spacing:2px;color:#fff;
+background:linear-gradient(90deg,#0b5fd7,#00b7ff 55%,#7b2ff7);padding:2px 18px 3px;border-radius:999px;border:2px solid rgba(255,255,255,.75);
+box-shadow:inset 0 2px 3px rgba(255,255,255,.65),0 4px 10px rgba(0,0,0,.4)}
+.pill{display:flex;align-items:center;gap:5px;background:linear-gradient(180deg,#123a8f,#0a2160);border:2px solid rgba(150,220,255,.8);
+border-radius:999px;padding:5px 11px;font-weight:900;font-size:15px;box-shadow:inset 0 2px 3px rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.4);white-space:nowrap}
+.pill .coin{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#7a4b00;
+background:radial-gradient(circle at 35% 30%,#fff3a6,#ffc61a 60%,#e08a00);box-shadow:inset 0 -2px 3px rgba(0,0,0,.3)}
+/* status row */
+#statusRow{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
+#levelPill{background:linear-gradient(180deg,#19b6ff,#0b63e6);border:2px solid rgba(255,255,255,.8);border-radius:14px;
+padding:6px 14px;font-weight:900;font-size:18px;box-shadow:inset 0 2px 3px rgba(255,255,255,.7),0 5px 12px rgba(0,0,0,.45);cursor:pointer}
+#stars{font-size:30px;letter-spacing:3px;line-height:1}
+#stars .on{color:#ffc61a;text-shadow:0 0 12px rgba(255,198,26,.95),0 3px 0 #b87700}
+#stars .off{color:rgba(255,255,255,.28);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#scorePill{text-align:right;line-height:1.05}
+#scorePill small{display:block;font-size:10px;letter-spacing:2px;color:#9fd8ff}
+#scorePill b{font-size:18px}
+#progWrap{position:relative;z-index:2;margin-top:8px;background:rgba(4,14,54,.75);border:2px solid rgba(120,210,255,.75);
+border-radius:999px;height:26px;overflow:hidden;box-shadow:inset 0 3px 6px rgba(0,0,0,.6)}
+#progFill{height:100%;width:0%;border-radius:999px;transition:width .35s;
+background:linear-gradient(180deg,#8ff4ff,#00b7ff 55%,#0066e6);box-shadow:inset 0 2px 3px rgba(255,255,255,.8),0 0 14px rgba(0,200,255,.8)}
+#progText{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;font-size:13px;text-shadow:0 1px 3px #000}
+/* target card */
+#targetCard{position:relative;z-index:2;margin-top:10px;background:linear-gradient(180deg,#ffffff,#dceaff);color:#0a2160;border-radius:22px;
+padding:12px 14px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 2px 0 #fff}
+#targetTag{position:absolute;top:-11px;left:14px;background:linear-gradient(180deg,#123a8f,#081c52);color:#fff;font-weight:900;letter-spacing:1.5px;
+font-size:13px;padding:4px 14px;border-radius:10px;border:2px solid rgba(150,220,255,.9);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+#targetSwatch{width:92px;height:92px;flex:0 0 auto;border-radius:20px;border:3px solid rgba(255,255,255,.9);position:relative;overflow:hidden;
+box-shadow:inset 0 4px 8px rgba(255,255,255,.75),inset 0 -10px 18px rgba(0,0,0,.35),0 6px 14px rgba(10,30,90,.45)}
+#targetSwatch::after{content:"";position:absolute;left:8%;top:5%;width:55%;height:38%;border-radius:50%;transform:rotate(-18deg);
+background:radial-gradient(ellipse,rgba(255,255,255,.85),rgba(255,255,255,0) 70%)}
+#targetInfo{flex:1;min-width:0}
+#targetInfo h2{font-size:clamp(17px,5vw,21px);font-weight:900;line-height:1.15}
+#targetInfo p{margin-top:6px;background:#cfe6ff;color:#0b63c9;font-weight:800;font-size:13.5px;border-radius:12px;padding:7px 10px}
+#reqLine{margin-top:7px;font-weight:900;font-size:13px;color:#5b2ee5}
+/* flask */
+#flaskZone{position:relative;z-index:2;flex:1;min-height:150px;display:flex;align-items:flex-end;justify-content:center}
+#flaskGlow{position:absolute;bottom:2%;width:72%;height:44px;border-radius:50%;filter:blur(6px);opacity:.85;transition:background .4s;
+background:radial-gradient(ellipse,rgba(0,230,255,.8),rgba(150,60,255,.45) 55%,transparent 72%)}
+#flaskSvg{height:100%;max-height:300px;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
+.bubble{animation:rise 2.6s ease-in infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}18%{opacity:.9}100%{transform:translateY(-86px);opacity:0}}
+#dropFx{position:absolute;top:0;left:50%;width:16px;height:22px;margin-left:-8px;border-radius:50% 50% 60% 60%/40% 40% 70% 70%;
+opacity:0;pointer-events:none;box-shadow:inset -3px -4px 6px rgba(0,0,0,.3),inset 3px 4px 5px rgba(255,255,255,.8)}
+#dropFx.go{animation:fall .45s ease-in}
+@keyframes fall{0%{transform:translateY(-6px) scale(.7);opacity:0}25%{opacity:1}100%{transform:translateY(74px) scale(1.05);opacity:0}}
+.shake{animation:shk .4s}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.045)}100%{transform:scale(1)}}
+/* current mix */
+#mixBar{position:relative;z-index:2;margin-top:4px;background:linear-gradient(180deg,#ffffff,#d9e9ff);color:#0a2160;border-radius:999px;
+padding:7px 14px;display:flex;align-items:center;gap:9px;box-shadow:0 8px 18px rgba(0,0,0,.4),inset 0 2px 0 #fff;min-height:48px}
+#mixDot{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid #fff;position:relative;overflow:hidden;
+box-shadow:inset 0 3px 5px rgba(255,255,255,.8),inset 0 -6px 9px rgba(0,0,0,.35),0 3px 8px rgba(10,30,90,.4);background:#b9c9e8}
+#mixBar b{font-size:15px;white-space:nowrap}
+#mixText{font-weight:800;font-size:13.5px;color:#274b9f;flex:1;line-height:1.25}
+#matchBadge{flex:0 0 auto;font-weight:900;font-size:13px;color:#fff;border-radius:999px;padding:6px 11px;display:none;
+background:linear-gradient(90deg,#00b7ff,#7b2ff7);box-shadow:inset 0 2px 3px rgba(255,255,255,.6),0 4px 10px rgba(60,0,160,.45)}
+/* tubes */
+#tubes{position:relative;z-index:2;margin-top:10px;background:linear-gradient(180deg,rgba(235,246,255,.96),rgba(170,205,250,.96));
+border-radius:22px;padding:12px 8px 10px;box-shadow:0 12px 26px rgba(0,0,0,.5),inset 0 2px 0 #fff}
+#tubeRow{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.tube{text-align:center}
+.tube .glass{width:34px;height:74px;margin:0 auto;position:relative;border:3px solid rgba(120,170,230,.9);border-top:none;
+border-radius:6px 6px 14px 14px;background:rgba(255,255,255,.35);overflow:hidden;box-shadow:inset 3px 0 5px rgba(255,255,255,.8)}
+.tube .cork{width:30px;height:13px;margin:0 auto;border-radius:5px 5px 3px 3px;position:relative;z-index:1;
+background:linear-gradient(180deg,#e8b07a,#b97c3f);box-shadow:inset 0 2px 2px rgba(255,255,255,.6),0 2px 4px rgba(0,0,0,.3)}
+.tube .liquid{position:absolute;left:0;right:0;bottom:0;height:62%;transition:height .3s;
+box-shadow:inset 0 4px 6px rgba(255,255,255,.65),inset -5px 0 8px rgba(0,0,0,.28)}
+.tube .count{margin:5px auto 6px;display:inline-block;min-width:44px;background:linear-gradient(180deg,#123a8f,#081c52);color:#fff;
+font-weight:900;font-size:13px;border-radius:999px;padding:2px 8px;border:1.5px solid rgba(150,220,255,.85)}
+.pourBtn{width:100%;border:2.5px solid rgba(255,255,255,.9);border-radius:16px;color:#fff;font-weight:900;font-size:12.5px;letter-spacing:.4px;
+padding:9px 0 8px;cursor:pointer;line-height:1.15;box-shadow:inset 0 3px 4px rgba(255,255,255,.65),inset 0 -5px 8px rgba(0,0,0,.32),0 5px 11px rgba(10,30,90,.45)}
+.pourBtn .drop{display:block;font-size:16px;line-height:1}
+.pourBtn:active{transform:translateY(2px) scale(.96)}
+.pourBtn:disabled{filter:grayscale(.55) brightness(.75);cursor:default}
+.tube .name{font-size:11px;font-weight:900;color:#0a2160;margin-top:4px}
+/* bottom buttons */
+#actions{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr 1fr 1.55fr;gap:7px;margin-top:10px}
+.actBtn{border:2.5px solid rgba(255,255,255,.9);border-radius:16px;font-weight:900;font-size:14px;padding:13px 2px;cursor:pointer;color:#0a2160;
+background:linear-gradient(180deg,#ffffff,#d5e6ff);box-shadow:inset 0 2px 3px #fff,0 6px 13px rgba(0,0,0,.45)}
+.actBtn:active{transform:translateY(2px) scale(.97)}
+#checkBtn{color:#fff;font-size:16px;letter-spacing:.4px;background:linear-gradient(90deg,#0090ff,#7b2ff7 80%,#c026ff);
+box-shadow:inset 0 3px 4px rgba(255,255,255,.65),inset 0 -6px 10px rgba(0,0,0,.3),0 6px 16px rgba(90,0,220,.55)}
+#hintBtn{position:relative}
+#hintBadge{position:absolute;top:-9px;right:-4px;background:linear-gradient(180deg,#123a8f,#081c52);color:#fff;font-size:11px;
+border-radius:999px;padding:2px 8px;border:1.5px solid rgba(150,220,255,.9)}
+/* toast + overlays */
+#toast{position:absolute;left:50%;bottom:118px;transform:translateX(-50%) translateY(14px);z-index:30;max-width:92%;text-align:center;
+background:rgba(6,16,60,.94);border:2px solid rgba(0,220,255,.85);color:#fff;font-weight:800;font-size:14.5px;line-height:1.35;
+border-radius:16px;padding:11px 16px;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 12px 28px rgba(0,0,0,.6)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.overlay{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:18px;
+background:rgba(4,8,38,.72);backdrop-filter:blur(3px)}
+.overlay.show{display:flex}
+.card{width:100%;max-width:400px;max-height:92%;overflow:auto;background:linear-gradient(180deg,#ffffff,#dbeaff);color:#0a2160;border-radius:26px;
+padding:22px 20px;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,.65),inset 0 2px 0 #fff;animation:pop .3s}
+.card h1{font-size:27px;font-weight:900;line-height:1.15}
+.card h1 .c2{color:#f59e00}.card h1 .c3{color:#e021b8}
+.card p{margin-top:10px;font-weight:700;font-size:14.5px;line-height:1.5;color:#274b9f}
+.bigBtn{display:block;width:100%;margin-top:14px;border:3px solid rgba(255,255,255,.95);border-radius:18px;color:#fff;font-weight:900;
+font-size:19px;padding:15px;cursor:pointer;background:linear-gradient(90deg,#00b35c,#00c2ff 55%,#7b2ff7);
+box-shadow:inset 0 3px 4px rgba(255,255,255,.65),inset 0 -6px 10px rgba(0,0,0,.28),0 8px 18px rgba(0,90,200,.5)}
+.bigBtn:active{transform:scale(.97)}
+.ghostBtn{display:block;width:100%;margin-top:10px;border:2.5px solid #9fc6ff;border-radius:18px;color:#0a2160;font-weight:900;
+font-size:16px;padding:12px;cursor:pointer;background:linear-gradient(180deg,#fff,#d5e6ff)}
+#winStars{font-size:56px;letter-spacing:6px;line-height:1.1}
+#winStars .on{color:#ffc61a;text-shadow:0 0 18px rgba(255,198,26,.95),0 4px 0 #b87700}
+#winStars .off{color:#c3d4f2}
+#winSwatches{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;font-weight:900;font-size:13px}
+.sw{width:64px;height:64px;border-radius:16px;border:3px solid #fff;box-shadow:inset 0 4px 7px rgba(255,255,255,.75),inset 0 -9px 14px rgba(0,0,0,.35),0 6px 14px rgba(10,30,90,.4)}
+#levelGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:16px}
+.lvBtn{border:2.5px solid rgba(255,255,255,.95);border-radius:16px;padding:10px 0 8px;font-weight:900;font-size:18px;color:#fff;cursor:pointer;
+background:linear-gradient(180deg,#19b6ff,#0b63e6);box-shadow:inset 0 3px 4px rgba(255,255,255,.6),0 5px 11px rgba(10,30,90,.45);line-height:1.15}
+.lvBtn small{display:block;font-size:12px;color:#ffe27a;letter-spacing:1px}
+.lvBtn.locked{background:linear-gradient(180deg,#8fa8cc,#5f769e);cursor:default}
+.lvBtn.cur{outline:3px solid #ffc61a}
+.howRow{display:flex;gap:11px;align-items:center;text-align:left;margin-top:13px;background:#eef6ff;border-radius:16px;padding:11px 13px;
+font-weight:800;font-size:14px;line-height:1.4;color:#173a7d}
+.howRow .n{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;
+background:linear-gradient(180deg,#ff5fd2,#7b2ff7);box-shadow:inset 0 2px 3px rgba(255,255,255,.7)}
+.confetti{position:absolute;top:-14px;width:10px;height:16px;border-radius:3px;z-index:50;pointer-events:none;animation:conf 1.9s ease-in forwards}
+@keyframes conf{to{transform:translateY(105dvh) rotate(720deg);opacity:.15}}
+@media (max-height:700px){
+ #targetSwatch{width:70px;height:70px}.tube .glass{height:52px}.logo .l1{font-size:23px}
+ #stars{font-size:24px}.actBtn{padding:10px 2px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="iconBtn" id="helpBtn" aria-label="How to play">?</button>
+    <div class="logo"><div class="l1"><span class="c1">Color</span> <span class="c2">Mix</span> <span class="c3">Lab</span></div>
+    <div class="l2">💡 BRAIN 🧠</div></div>
+    <div class="pill"><span class="coin">★</span><span id="coinText">0</span></div>
+  </header>
+
+  <div id="statusRow">
+    <button id="levelPill">⚗ Level 1</button>
+    <div id="stars"><span class="off">★</span><span class="off">★</span><span class="off">★</span></div>
+    <div class="pill" id="scorePill"><span>🏆</span><span><small>SCORE</small><b id="scoreText">0</b></span></div>
+  </div>
+
+  <div id="progWrap"><div id="progFill"></div>
+    <div id="progText"><span>Drops</span><span id="progCount">0 / 5</span></div></div>
+
+  <section id="targetCard">
+    <div id="targetTag">◎ TARGET</div>
+    <div id="targetSwatch"></div>
+    <div id="targetInfo">
+      <h2>Match this color!</h2>
+      <p>💡 Add paint drops in the right ratio.</p>
+      <div id="reqLine">Reach 93% match to win</div>
+    </div>
+  </section>
+
+  <div id="flaskZone">
+    <div id="flaskGlow"></div>
+    <div id="dropFx"></div>
+    <svg id="flaskSvg" viewBox="0 0 260 280" aria-label="Mixing flask">
+      <defs>
+        <clipPath id="flaskClip"><path d="M105,18 L155,18 L155,86 C196,112 222,148 222,192 C222,242 182,268 130,268 C78,268 38,242 38,192 C38,148 64,112 105,86 Z"/></clipPath>
+        <linearGradient id="liquidGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop id="lg1" offset="0%" stop-color="#8ff4ff"/><stop id="lg2" offset="55%" stop-color="#00b7ff"/><stop id="lg3" offset="100%" stop-color="#7b2ff7"/>
+        </linearGradient>
+        <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="rgba(255,255,255,.55)"/><stop offset="35%" stop-color="rgba(255,255,255,.06)"/>
+          <stop offset="75%" stop-color="rgba(255,255,255,.05)"/><stop offset="100%" stop-color="rgba(255,255,255,.45)"/>
+        </linearGradient>
+      </defs>
+      <g clip-path="url(#flaskClip)">
+        <rect x="30" y="10" width="200" height="266" fill="rgba(190,230,255,.16)"/>
+        <g id="liquidG">
+          <path id="liquidPath" d="M30,276 L230,276 L230,276 Q180,262 130,276 Q80,290 30,276 Z" fill="url(#liquidGrad)"/>
+        </g>
+        <g id="bubbles"></g>
+        <ellipse cx="86" cy="150" rx="17" ry="62" fill="rgba(255,255,255,.35)" transform="rotate(14 86 150)"/>
+        <ellipse cx="196" cy="205" rx="10" ry="38" fill="rgba(255,255,255,.28)" transform="rotate(-16 196 205)"/>
+      </g>
+      <path d="M105,18 L155,18 L155,86 C196,112 222,148 222,192 C222,242 182,268 130,268 C78,268 38,242 38,192 C38,148 64,112 105,86 Z"
+        fill="url(#glassGrad)" stroke="rgba(220,245,255,.95)" stroke-width="5"/>
+      <rect x="96" y="8" width="68" height="16" rx="8" fill="rgba(220,245,255,.35)" stroke="rgba(255,255,255,.95)" stroke-width="4"/>
+      <g stroke="rgba(255,255,255,.75)" stroke-width="3" stroke-linecap="round">
+        <line x1="188" y1="150" x2="202" y2="150"/><line x1="192" y1="178" x2="206" y2="178"/><line x1="192" y1="206" x2="206" y2="206"/>
+      </g>
+    </svg>
+  </div>
+
+  <div id="mixBar">
+    <div id="mixDot"></div><b>Current Mix</b>
+    <div id="mixText">Flask is empty — pour a color!</div>
+    <div id="matchBadge">0%</div>
+  </div>
+
+  <section id="tubes"><div id="tubeRow"></div></section>
+
+  <div id="actions">
+    <button class="actBtn" id="undoBtn">↩ UNDO</button>
+    <button class="actBtn" id="clearBtn">🧽 CLEAR</button>
+    <button class="actBtn" id="hintBtn">💡 HINT<span id="hintBadge">▶ AD</span></button>
+    <button class="actBtn" id="checkBtn">✓ CHECK MIX</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Start / help -->
+  <div class="overlay show" id="startOv"><div class="card">
+    <h1>Color <span class="c2">Mix</span> <span class="c3">Lab</span><br>💡 Brain 🧠</h1>
+    <p>Train your brain like a real color scientist!</p>
+    <div class="howRow"><span class="n">1</span><span>Look at the <b>TARGET</b> color carefully.</span></div>
+    <div class="howRow"><span class="n">2</span><span>Tap <b>POUR</b> to add paint drops to the flask. The <b>ratio</b> is the secret — 2 Blue + 1 Yellow is not the same as 1 Blue + 2 Yellow!</span></div>
+    <div class="howRow"><span class="n">3</span><span>You have <b>limited drops</b>. Tap <b>CHECK MIX</b> — reach the match % to win stars ⭐</span></div>
+    <button class="bigBtn" id="playBtn">▶ PLAY</button>
+    <button class="ghostBtn" id="levelsBtn1">⚗ Choose Level</button>
+  </div></div>
+
+  <!-- Level select -->
+  <div class="overlay" id="levelOv"><div class="card">
+    <h1>⚗ Choose Level</h1>
+    <p id="totalStars">⭐ 0 / 72 stars</p>
+    <div id="levelGrid"></div>
+    <button class="ghostBtn" id="closeLevelsBtn">Close</button>
+  </div></div>
+
+  <!-- Win -->
+  <div class="overlay" id="winOv"><div class="card">
+    <h1>🎉 Perfect Mix!</h1>
+    <div id="winStars"></div>
+    <div id="winSwatches">
+      <div><div class="sw" id="winTargetSw"></div>Target</div>
+      <div style="font-size:26px">➜</div>
+      <div><div class="sw" id="winMixSw"></div>Your Mix</div>
+    </div>
+    <p id="winText"></p>
+    <button class="bigBtn" id="nextBtn">Next Level ▶</button>
+    <button class="ghostBtn" id="replayBtn">↻ Replay Level</button>
+    <button class="ghostBtn" id="levelsBtn2">⚗ All Levels</button>
+  </div></div>
+</div>
+
+<script>
+"use strict";
+/* ============ Color Mix Lab Brain ============
+   Mechanic: pour paint drops into the flask in the correct ratio so the
+   mixed color matches the target within tolerance, using limited drops.
+   Every level's exact recipe is stored below and mixes to a 100% match,
+   so every level is solvable inside its drop limit. */
+var COLORS=[
+ {name:"Red",   rgb:[235,45,60],  css:"#eb2d3c", grad:"linear-gradient(180deg,#ff7a86,#e81f33 60%,#a80f22)"},
+ {name:"Blue",  rgb:[35,110,255], css:"#236eff", grad:"linear-gradient(180deg,#6db4ff,#1668f0 60%,#0a3fa8)"},
+ {name:"Yellow",rgb:[255,200,20], css:"#ffc814", grad:"linear-gradient(180deg,#ffe97a,#ffb800 60%,#d97e00)"},
+ {name:"Green", rgb:[30,200,90],  css:"#1ec85a", grad:"linear-gradient(180deg,#7dffb0,#12b84e 60%,#077a32)"},
+ {name:"Purple",rgb:[155,60,235], css:"#9b3ceb", grad:"linear-gradient(180deg,#d18cff,#8b2fe0 60%,#57119e)"},
+ {name:"Orange",rgb:[255,125,25], css:"#ff7d19", grad:"linear-gradient(180deg,#ffb36b,#ff7d19 60%,#c24e00)"}
+];
+/* Exact recipes, counts in COLORS order [Red,Blue,Yellow,Green,Purple,Orange].
+   Drop limit = recipe total + 3. Required match rises with level. */
+var LEVELS=[
+ [0,1,1,0,0,0],[1,0,1,0,0,0],[1,1,0,0,0,0],[0,2,1,0,0,0],
+ [2,0,1,0,0,0],[1,2,0,0,0,0],[0,1,2,0,0,0],[0,0,1,1,0,0],
+ [1,0,0,0,1,0],[0,1,0,0,0,2],[2,1,1,0,0,0],[0,2,1,1,0,0],
+ [1,1,2,0,0,0],[0,1,0,2,0,0],[1,1,0,0,2,0],[0,1,0,0,1,2],
+ [0,3,2,0,0,0],[3,2,0,0,0,0],[0,1,2,2,0,0],[2,1,0,0,3,0],
+ [0,1,0,0,2,3],[0,4,3,1,0,0],[4,3,0,0,2,0],[0,3,3,2,1,0]
+];
+function $(id){return document.getElementById(id);}
+function sum(a){return a.reduce(function(s,v){return s+v;},0);}
+function mixRGB(counts){
+  /* Subtractive paint mixing (geometric mean of reflectance), so
+     Blue + Yellow really makes green and Red + Yellow makes orange,
+     then a small saturation boost keeps colors vivid and glossy. */
+  var t=sum(counts); if(!t) return null;
+  var out=[0,0,0];
+  for(var k=0;k<3;k++){
+    var acc=0;
+    for(var i=0;i<6;i++) acc+=counts[i]*Math.log(Math.max(COLORS[i].rgb[k],1)/255);
+    out[k]=Math.exp(acc/t)*255;
+  }
+  var mean=(out[0]+out[1]+out[2])/3;
+  return out.map(function(v){return Math.max(0,Math.min(255,mean+(v-mean)*1.3));});
+}
+function rgbCss(c){return "rgb("+c.map(function(v){return Math.round(v);}).join(",")+")";}
+function shade(c,f){return c.map(function(v){return Math.max(0,Math.min(255,v*f));});}
+function matchPct(counts,target){
+  var m=mixRGB(counts); if(!m) return 0;
+  var d=Math.sqrt(Math.pow(m[0]-target[0],2)+Math.pow(m[1]-target[1],2)+Math.pow(m[2]-target[2],2));
+  return Math.max(0,Math.min(100,100-d*0.45));
+}
+function requiredFor(n){return 93+Math.min(4,Math.floor(n/6));} /* level number 1..24 -> 93..97 */
+function maxDropsFor(idx){return sum(LEVELS[idx])+3;}
+
+/* ---------- save ---------- */
+var SAVE_KEY="colorMixLabBrainSaveV1";
+var save={unlocked:1,stars:{},score:0,coins:0,level:0};
+try{var raw=localStorage.getItem(SAVE_KEY); if(raw){var p=JSON.parse(raw); if(p&&typeof p==="object") save=Object.assign(save,p);}}catch(e){}
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+
+/* ---------- state ---------- */
+var levelIdx=Math.min(Math.max(0,save.level||0),LEVELS.length-1);
+var counts=[0,0,0,0,0,0], history=[], failedChecks=0, hintStage=0, won=false, adShown=false, lastMatch=null;
+var targetRGB=null;
+
+var toastTimer=null;
+function toast(msg,ms){
+  var t=$("toast"); t.innerHTML=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},ms||2600);
+}
+/* tiny synth sounds, no files needed (offline) */
+var AC=null;
+function beep(freq,dur,type,vol){
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.12,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+(dur||0.15));
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+(dur||0.15));
+  }catch(e){}
+}
+function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+
+/* ---------- build tubes ---------- */
+var tubeEls=[];
+(function buildTubes(){
+  var row=$("tubeRow");
+  COLORS.forEach(function(c,i){
+    var d=document.createElement("div"); d.className="tube";
+    d.innerHTML='<div class="cork"></div><div class="glass"><div class="liquid" style="background:'+c.grad+'"></div></div>'+
+      '<div><span class="count">💧 0</span></div>'+
+      '<button class="pourBtn" style="background:'+c.grad+'" aria-label="Pour '+c.name+'"><span class="drop">💧</span>POUR</button>'+
+      '<div class="name">'+c.name+'</div>';
+    row.appendChild(d);
+    var btn=d.querySelector(".pourBtn");
+    btn.addEventListener("click",function(){pour(i);});
+    tubeEls.push({liquid:d.querySelector(".liquid"),count:d.querySelector(".count"),btn:btn});
+  });
+  /* bubbles inside flask */
+  var bg=$("bubbles"), ns="http://www.w3.org/2000/svg";
+  for(var i=0;i<14;i++){
+    var cir=document.createElementNS(ns,"circle");
+    cir.setAttribute("cx",70+Math.random()*120);
+    cir.setAttribute("cy",185+Math.random()*70);
+    cir.setAttribute("r",3+Math.random()*8);
+    cir.setAttribute("fill","rgba(255,255,255,.35)");
+    cir.setAttribute("stroke","rgba(255,255,255,.8)");
+    cir.setAttribute("class","bubble");
+    cir.style.animationDelay=(Math.random()*2.6)+"s";
+    cir.style.animationDuration=(2+Math.random()*1.8)+"s";
+    bg.appendChild(cir);
+  }
+})();
+
+/* ---------- render ---------- */
+function render(){
+  var used=sum(counts), max=maxDropsFor(levelIdx), req=requiredFor(levelIdx+1);
+  $("levelPill").textContent="⚗ Level "+(levelIdx+1);
+  $("scoreText").textContent=save.score.toLocaleString();
+  $("coinText").textContent=save.coins.toLocaleString();
+  var st=save.stars[levelIdx]||0, sh="";
+  for(var i=0;i<3;i++) sh+='<span class="'+(i<st?"on":"off")+'">★</span>';
+  $("stars").innerHTML=sh;
+  $("progFill").style.width=(max?used/max*100:0)+"%";
+  $("progCount").textContent=used+" / "+max;
+  $("reqLine").textContent="Reach "+req+"% match to win  •  "+max+" drops max";
+  var tCss=rgbCss(targetRGB);
+  $("targetSwatch").style.background="linear-gradient(135deg,"+rgbCss(shade(targetRGB,1.25))+","+tCss+" 55%,"+rgbCss(shade(targetRGB,0.72))+")";
+
+  var mix=mixRGB(counts);
+  if(mix){
+    var mCss=rgbCss(mix);
+    $("mixDot").style.background="linear-gradient(135deg,"+rgbCss(shade(mix,1.3))+","+mCss+" 60%,"+rgbCss(shade(mix,0.7))+")";
+    $("lg1").setAttribute("stop-color",rgbCss(shade(mix,1.35)));
+    $("lg2").setAttribute("stop-color",mCss);
+    $("lg3").setAttribute("stop-color",rgbCss(shade(mix,0.65)));
+    $("flaskGlow").style.background="radial-gradient(ellipse,"+mCss+",rgba(150,60,255,.4) 58%,transparent 72%)";
+    var parts=[];
+    counts.forEach(function(v,i){if(v)parts.push(v+" "+COLORS[i].name);});
+    $("mixText").textContent=parts.join(" + ");
+  }else{
+    $("mixDot").style.background="#b9c9e8";
+    $("mixText").textContent="Flask is empty — pour a color!";
+    $("flaskGlow").style.background="radial-gradient(ellipse,rgba(0,230,255,.8),rgba(150,60,255,.45) 55%,transparent 72%)";
+  }
+  /* liquid level in flask: empty at y=276, full near y=120 */
+  var frac=max?used/max:0, y=276-frac*150;
+  $("liquidPath").setAttribute("d","M30,282 L230,282 L230,"+(y+6)+" Q180,"+(y-10)+" 130,"+(y+4)+" Q80,"+(y+16)+" 30,"+(y+4)+" Z");
+  $("liquidPath").style.opacity=used?1:0;
+
+  var badge=$("matchBadge");
+  if(lastMatch!==null&&used){badge.style.display="block";badge.textContent=Math.round(lastMatch)+"% match";}
+  else badge.style.display="none";
+
+  tubeEls.forEach(function(el,i){
+    el.count.textContent="💧 "+counts[i];
+    el.liquid.style.height=Math.max(14,62-counts[i]*7)+"%";
+    el.btn.disabled=won||used>=max;
+  });
+  $("checkBtn").disabled=won;
+}
+
+function loadLevel(idx){
+  levelIdx=Math.max(0,Math.min(LEVELS.length-1,idx));
+  counts=[0,0,0,0,0,0]; history=[]; failedChecks=0; hintStage=0; won=false; adShown=false; lastMatch=null;
+  targetRGB=mixRGB(LEVELS[levelIdx]);
+  save.level=levelIdx; persist();
+  $("winOv").classList.remove("show");
+  render();
+}
+
+/* ---------- actions ---------- */
+function pour(i){
+  if(won) return;
+  var max=maxDropsFor(levelIdx);
+  if(sum(counts)>=max){toast("🧪 Flask is full! CHECK MIX, UNDO or CLEAR.");buzz(60);return;}
+  counts[i]++; history.push(i); lastMatch=null;
+  var fx=$("dropFx"); fx.style.background=COLORS[i].grad;
+  fx.classList.remove("go"); void fx.offsetWidth; fx.classList.add("go");
+  var svg=$("flaskSvg"); svg.classList.remove("pop"); void svg.offsetWidth; svg.classList.add("pop");
+  beep(420+i*70+counts[i]*25,0.16,"sine",0.13); buzz(18);
+  render();
+  if(sum(counts)>=max) toast("🧪 Last drop used! Tap ✓ CHECK MIX.",2200);
+}
+$("undoBtn").addEventListener("click",function(){
+  if(won||!history.length){toast("Nothing to undo.");return;}
+  counts[history.pop()]--; lastMatch=null; beep(300,0.12,"sine",0.1); render();
+});
+$("clearBtn").addEventListener("click",function(){
+  if(won||!sum(counts)){toast("Flask is already empty.");return;}
+  counts=[0,0,0,0,0,0]; history=[]; lastMatch=null; beep(240,0.18,"triangle",0.12);
+  toast("🧽 Flask cleaned. Try a new ratio!"); render();
+});
+
+function directionHint(){
+  /* Which single change (add one drop, or remove one) helps most? Name only the direction. */
+  var best=null,bestScore=matchPct(counts,targetRGB);
+  for(var i=0;i<6;i++){
+    if(sum(counts)<maxDropsFor(levelIdx)){
+      counts[i]++; var s=matchPct(counts,targetRGB); counts[i]--;
+      if(s>bestScore+0.5){bestScore=s;best="Try adding a little more <b>"+COLORS[i].name+"</b>.";}
+    }
+    if(counts[i]>0&&sum(counts)>1){
+      counts[i]--; var s2=matchPct(counts,targetRGB); counts[i]++;
+      if(s2>bestScore+0.5){bestScore=s2;best="<b>"+COLORS[i].name+"</b> is a bit too strong — UNDO or CLEAR and use less.";}
+    }
+  }
+  return best||"The ratio is close — think about which color should be stronger.";
+}
+
+$("checkBtn").addEventListener("click",function(){
+  if(won) return;
+  if(!sum(counts)){toast("Pour at least one drop first! 💧");buzz(60);return;}
+  var req=requiredFor(levelIdx+1), m=matchPct(counts,targetRGB);
+  lastMatch=m; render();
+  if(m>=req){winLevel(m);return;}
+  failedChecks++;
+  var svg=$("flaskSvg"); svg.classList.remove("shake"); void svg.offsetWidth; svg.classList.add("shake");
+  beep(190,0.25,"sawtooth",0.07); buzz(90);
+  toast("🧪 <b>"+Math.round(m)+"% match</b> — you need "+req+"%.<br>"+directionHint(),3400);
+});
+
+function winLevel(m){
+  won=true;
+  var used=sum(counts), optimal=sum(LEVELS[levelIdx]);
+  var stars=(used<=optimal+1&&failedChecks===0)?3:((used<=optimal+3&&failedChecks<=2)?2:1);
+  var gained=Math.round(300+stars*250+m*4-used*15);
+  if(gained<200)gained=200;
+  if(stars>(save.stars[levelIdx]||0)) save.stars[levelIdx]=stars;
+  save.score+=gained; save.coins+=stars*10;
+  if(levelIdx+2>save.unlocked) save.unlocked=Math.min(LEVELS.length,levelIdx+2);
+  persist(); render();
+  beep(660,0.18,"sine",0.14); setTimeout(function(){beep(880,0.2,"sine",0.14);},140);
+  setTimeout(function(){beep(1180,0.32,"sine",0.14);},300); buzz([60,40,90]);
+  var wh=""; for(var i=0;i<3;i++) wh+='<span class="'+(i<stars?"on":"off")+'">★</span>';
+  $("winStars").innerHTML=wh;
+  $("winTargetSw").style.background=rgbCss(targetRGB);
+  $("winMixSw").style.background=rgbCss(mixRGB(counts));
+  var parts=[]; counts.forEach(function(v,i){if(v)parts.push(v+" "+COLORS[i].name);});
+  $("winText").innerHTML="<b>"+Math.round(m)+"% match</b> with "+parts.join(" + ")+
+    "<br>+"+gained+" points &nbsp;•&nbsp; +"+(stars*10)+" coins 🪙"+
+    (stars<3?"<br>Use fewer drops and fewer checks for 3 stars!":"<br>Flawless scientist work! 🧠");
+  $("nextBtn").textContent=levelIdx>=LEVELS.length-1?"↻ Play Again from Level 1":"Next Level ▶";
+  confetti();
+  setTimeout(function(){
+    $("winOv").classList.add("show");
+    if(!adShown){adShown=true;try{if(window.AndroidAds&&window.AndroidAds.maybeInterstitial)window.AndroidAds.maybeInterstitial();}catch(e){}}
+  },550);
+}
+function confetti(){
+  var app=$("app"), cols=["#ff5fd2","#ffc61a","#00e5ff","#37ff8b","#9b3ceb","#ff7d19"];
+  for(var i=0;i<42;i++){
+    var d=document.createElement("div"); d.className="confetti";
+    d.style.left=Math.random()*100+"%";
+    d.style.background=cols[i%cols.length];
+    d.style.animationDelay=(Math.random()*0.5)+"s";
+    d.style.transform="rotate("+(Math.random()*360)+"deg)";
+    app.appendChild(d);
+    (function(el){setTimeout(function(){el.remove();},2800);})(d);
+  }
+}
+
+/* ---------- hint (rewarded ad) ---------- */
+function grantHint(){
+  var sol=LEVELS[levelIdx], names=[], exact=[];
+  sol.forEach(function(v,i){if(v){names.push(COLORS[i].name);exact.push(v+" "+COLORS[i].name);}});
+  hintStage++;
+  if(hintStage===1){
+    toast("💡 Hint: this target is made from <b>"+names.join(" + ")+"</b>.<br>Now find the right ratio!",4200);
+  }else{
+    toast("💡 Exact recipe: <b>"+exact.join(" + ")+"</b><br>CLEAR the flask, then pour exactly that!",5200);
+  }
+  beep(980,0.2,"sine",0.12);
+}
+$("hintBtn").addEventListener("click",function(){
+  if(won) return;
+  if(window.AndroidAds&&typeof window.AndroidAds.showRewarded==="function"){
+    window.onRewardEarned=function(){grantHint();};window.onRewardUnavailable=function(){grantHint();};window.onRewardDismissed=function(){};
+    try{window.AndroidAds.showRewarded();}catch(e){grantHint();}
+  }else grantHint(); /* browser / offline preview: no ad bridge, give the hint */
+});
+
+/* ---------- overlays / navigation ---------- */
+function buildLevelGrid(){
+  var g=$("levelGrid"); g.innerHTML="";
+  var total=0;
+  LEVELS.forEach(function(_,i){
+    var st=save.stars[i]||0; total+=st;
+    var b=document.createElement("button");
+    var locked=i+1>save.unlocked;
+    b.className="lvBtn"+(locked?" locked":"")+(i===levelIdx?" cur":"");
+    b.innerHTML=locked?("🔒<small>locked</small>"):((i+1)+"<small>"+"★".repeat(st)+"☆".repeat(3-st)+"</small>");
+    if(!locked) b.addEventListener("click",function(){
+      $("levelOv").classList.remove("show"); $("startOv").classList.remove("show"); loadLevel(i);
+    });
+    g.appendChild(b);
+  });
+  $("totalStars").textContent="⭐ "+total+" / "+(LEVELS.length*3)+" stars";
+}
+function openLevels(){buildLevelGrid();$("levelOv").classList.add("show");}
+$("playBtn").addEventListener("click",function(){$("startOv").classList.remove("show");beep(720,0.15,"sine",0.12);});
+$("helpBtn").addEventListener("click",function(){$("startOv").classList.add("show");});
+$("levelsBtn1").addEventListener("click",openLevels);
+$("levelsBtn2").addEventListener("click",function(){$("winOv").classList.remove("show");openLevels();});
+$("levelPill").addEventListener("click",openLevels);
+$("closeLevelsBtn").addEventListener("click",function(){$("levelOv").classList.remove("show");});
+$("nextBtn").addEventListener("click",function(){loadLevel(levelIdx>=LEVELS.length-1?0:levelIdx+1);});
+$("replayBtn").addEventListener("click",function(){loadLevel(levelIdx);});
+
+loadLevel(levelIdx);
+</script>
+</body>
+</html>

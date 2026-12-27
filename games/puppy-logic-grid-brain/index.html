@@ -1,0 +1,370 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Puppy Logic Grid Brain</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(180deg,#e8f7ff,#c8ecff);color:#263238;min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+body.dark{color:#fff}
+h1{margin:10px 8px 2px;font-size:clamp(22px,6vw,34px);text-align:center;background:linear-gradient(90deg,#ff8fb2,#4da3ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px rgba(0,0,0,.18))}
+.tag{opacity:.85;font-size:13px;margin:0 10px 6px;text-align:center;font-weight:600}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:4px}
+.pill{background:rgba(255,255,255,.75);border:2px solid #ff8fb2;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+body.dark .pill{background:rgba(255,255,255,.12);color:#fff}
+#wrap{position:relative;width:min(96vw,500px)}
+#board{background:rgba(255,255,255,.55);border-radius:20px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 2px 0 #fff;min-height:340px}
+body.dark #board{background:rgba(10,0,40,.55)}
+.btns{display:flex;gap:8px;margin:10px;flex-wrap:wrap;justify-content:center}
+button{border:0;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff8fb2,#4da3ff);box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+button:active{transform:scale(.96)}
+#msg{min-height:22px;font-weight:800;text-align:center;margin:4px 10px}
+#win{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,10,40,.86);color:#fff;border-radius:20px;text-align:center;padding:16px;z-index:5}
+#win h2{font-size:32px;margin:4px}#win .stars{font-size:44px;letter-spacing:6px}
+.grid{display:grid;gap:8px}
+.cell{aspect-ratio:1;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,7vw,40px);background:linear-gradient(145deg,#ffffff,#e8eef7);box-shadow:0 4px 10px rgba(0,0,0,.18),inset 0 2px 0 #fff;cursor:pointer;user-select:none;position:relative}
+.cell.sel{outline:4px solid #ff8fb2;transform:scale(1.06)}
+.cell.hint{outline:4px solid #ffd54a;animation:pulse .7s infinite alternate}
+.cell.gone{visibility:hidden}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.1)}}
+.baskets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.basket{flex:1;min-width:76px;border-radius:16px;padding:10px 4px;text-align:center;font-weight:800;cursor:pointer;color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.5)}
+.basket .big{font-size:30px;display:block}.basket small{display:block;opacity:.95}
+.dpad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center;margin-top:10px}
+.dpad button{padding:12px 0;font-size:20px}.dpad .sp{visibility:hidden}
+.pile{display:flex;flex-direction:column-reverse;align-items:center;gap:2px;min-height:170px;justify-content:flex-start;cursor:pointer}
+.ball{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:inset -8px -8px 14px rgba(0,0,0,.25),inset 6px 6px 10px rgba(255,255,255,.55),0 4px 8px rgba(0,0,0,.25)}
+.pile.sel .ball:last-child{outline:4px solid #263238;transform:translateY(-8px) scale(1.1)}
+.pile.hint .ball:last-child{outline:4px solid #ffd54a}
+.shelfrow{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:8px 4px 12px;border-bottom:10px solid #b07a45;border-radius:4px;margin-bottom:8px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(176,122,69,.18))}
+.tray{display:flex;gap:6px;justify-content:center;margin-top:12px;background:rgba(38,50,56,.85);border-radius:16px;padding:8px;min-height:64px}
+.slot{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:30px}
+</style></head><body>
+<h1>Puppy Logic Grid Brain</h1><p class="tag">One puppy in every row, column and color patch!</p>
+<div class="hud"><span class="pill">Level <span id="lv">1</span>/24</span>
+<span class="pill">⭐ <span id="bstar">0</span></span><span class="pill">Moves <span id="mv">0</span></span>
+<span class="pill" id="goalpill">Goal</span></div>
+<div id="wrap"><div id="board"></div>
+<div id="win"><h2>🎉 Level Complete!</h2><div class="stars" id="wstars"></div><p id="wtext"></p>
+<button id="next">Next Level ▶</button></div></div>
+<div id="msg"></div>
+<div class="btns"><button id="hint">💡 Hint (<span id="hints">3</span>)</button>
+<button id="restart">↻ Restart</button><button id="prev">◀ Level</button>
+<button id="nextlv">Level ▶</button><button id="sound">🔊</button></div>
+<script>
+"use strict";
+const CFG={title:"Puppy Logic Grid Brain",type:"puppy",slug:"puppy-logic-grid-brain"};
+const $=id=>document.getElementById(id);
+if(CFG.type==="gate")document.body.classList.add("dark");
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seedBase(){let s=0;for(const ch of CFG.slug)s=(s*31+ch.charCodeAt(0))|0;return s}
+function shuffle(a,rnd){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let level=parseInt(localStorage.getItem(CFG.slug+"-level")||"1",10);
+let unlocked=parseInt(localStorage.getItem(CFG.slug+"-unlocked")||"1",10);
+let moves=0,mistakes=0,hints=3,soundOn=true,state={},par=10,AC=null;
+function beep(f,d){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.07;
+ o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.12));o.stop(AC.currentTime+(d||.12))}catch(e){}}
+function msg(t){$("msg").textContent=t}
+function hud(){$("lv").textContent=level;$("mv").textContent=moves;$("hints").textContent=hints;
+ $("bstar").textContent=localStorage.getItem(CFG.slug+"-stars-"+level)||0}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function win(){
+ const st=mistakes===0&&moves<=par?3:(mistakes<=2?2:1);
+ const old=parseInt(localStorage.getItem(CFG.slug+"-stars-"+level)||"0",10);
+ if(st>old)localStorage.setItem(CFG.slug+"-stars-"+level,String(st));
+ $("wstars").textContent="⭐".repeat(st)+"☆".repeat(3-st);
+ $("wtext").textContent="Level "+level+" • Moves "+moves+" • Mistakes "+mistakes;
+ $("win").style.display="flex";beep(784,.2);setTimeout(()=>beep(1046,.3),160);
+ if(level===unlocked&&unlocked<24){unlocked++;localStorage.setItem(CFG.slug+"-unlocked",String(unlocked))}
+ try{window.AndroidAds&&AndroidAds.maybeInterstitial()}catch(e){}
+ hud();
+}
+function start(lv){
+ level=Math.max(1,Math.min(24,lv));moves=0;mistakes=0;hints=3;state={};
+ localStorage.setItem(CFG.slug+"-level",String(level));$("win").style.display="none";
+ ({cozy:startCozy,gate:startGate,puppy:startPuppy,yarn:startYarn,shelf:startShelf})[CFG.type]();
+ hud();
+}
+/* ---------- Cozy Room Sort ---------- */
+const CATS=[
+ {name:"Toys",icon:"🧺",color:"#ff8a3d",items:["🧸","🚗","⚽","🪀","🎈","🧩"]},
+ {name:"Books",icon:"📚",color:"#4da3ff",items:["📕","📗","📘","📙","📓","📖"]},
+ {name:"Clothes",icon:"👕",color:"#ff4d9d",items:["👕","👖","🧦","🧢","👗","🧣"]},
+ {name:"Kitchen",icon:"🍳",color:"#00b8a9",items:["🍳","🥄","🍽️","☕","🫖","🥣"]},
+ {name:"Food",icon:"🍎",color:"#7ac74f",items:["🍎","🍌","🍇","🥕","🧀","🍞"]},
+ {name:"Tools",icon:"🔧",color:"#7c4dff",items:["🔧","🔨","🪛","✂️","📏","🔩"]}];
+function startCozy(){
+ const rnd=mulberry32(seedBase()+level*104729);
+ const ncat=Math.min(3+Math.floor((level-1)/6),6), per=Math.min(3+Math.floor((level-1)/8),5);
+ const cats=shuffle(CATS.slice(),rnd).slice(0,ncat);
+ let items=[];cats.forEach((c,ci)=>shuffle(c.items.slice(),rnd).slice(0,per)
+   .forEach(e=>items.push({e,cat:ci,done:false})));
+ shuffle(items,rnd);state={cats,items,sel:-1,left:items.length};par=items.length+2;
+ $("goalpill").textContent="Left "+state.left;msg("Tap an item, then tap its basket!");
+ const b=$("board");b.innerHTML="";
+ const g=el("div","grid");g.style.gridTemplateColumns="repeat(4,1fr)";
+ items.forEach((it,i)=>{const c=el("div","cell",it.e);c.onclick=()=>{if(it.done)return;
+   state.sel=i;beep(520,.06);renderCozy()};c.id="cozy-"+i;g.appendChild(c)});
+ b.appendChild(g);
+ const bs=el("div","baskets");
+ cats.forEach((c,ci)=>{const bk=el("div","basket");bk.style.background=c.color;
+  bk.innerHTML="<span class='big'>"+c.icon+"</span>"+c.name+"<small id='cnt-"+ci+"'>0/"+per+"</small>";
+  bk.onclick=()=>sortCozy(ci);bs.appendChild(bk)});
+ b.appendChild(bs);renderCozy();
+}
+function renderCozy(){state.items.forEach((it,i)=>{const c=$("cozy-"+i);if(!c)return;
+ c.classList.toggle("sel",state.sel===i);c.classList.toggle("gone",it.done)});
+ state.cats.forEach((c,ci)=>{const n=state.items.filter(x=>x.cat===ci&&x.done).length;
+  const per=state.items.filter(x=>x.cat===ci).length;const e=$("cnt-"+ci);if(e)e.textContent=n+"/"+per});
+ $("goalpill").textContent="Left "+state.left;hud()}
+function sortCozy(ci){
+ if(state.sel<0){msg("First tap an item!");return}
+ const it=state.items[state.sel];moves++;
+ if(it.cat===ci){it.done=true;state.left--;state.sel=-1;beep(880,.12);
+   msg(state.left?"Nice! "+state.left+" items left.":"Room is tidy! 🎉")}
+ else{mistakes++;beep(180,.15);msg("That belongs in the "+state.cats[it.cat].name+" basket!")}
+ renderCozy();if(state.left===0)win();
+}
+function hintCozy(){const i=state.items.findIndex(x=>!x.done);if(i<0)return;
+ state.sel=i;renderCozy();const c=$("cozy-"+i);if(c)c.classList.add("hint");
+ msg("💡 This goes in the "+state.cats[state.items[i].cat].name+" basket!")}
+/* ---------- Color Gate Escape ---------- */
+const COLORS=[["Red","#ff4757"],["Blue","#2e9bff"],["Green","#2ed573"],["Gold","#ffa502"],["Purple","#a55eea"],["Pink","#ff6b9d"]];
+function startGate(){
+ const rnd=mulberry32(seedBase()+level*15485863);
+ const n=6,nb=Math.min(2+Math.floor((level-1)/6),5);
+ let blocks,walls,tries=0;
+ do{ // regenerate until every block can reach its gate (BFS, others ignored)
+  tries++;walls=new Set();
+  const nw=4+Math.floor(level/3);
+  while(walls.size<nw){const x=1+Math.floor(rnd()*(n-2)),y=Math.floor(rnd()*n);walls.add(x+","+y)}
+  const rows=shuffle([0,1,2,3,4,5],rnd).slice(0,nb);
+  blocks=rows.map((gy,i)=>({ci:i,x:0,y:Math.floor(rnd()*n),gy,out:false}));
+  // keep start cells unique and wall-free
+  const seen=new Set();let ok=true;
+  for(const bl of blocks){const k=bl.x+","+bl.y;if(seen.has(k)||walls.has(k))ok=false;seen.add(k)}
+  if(!ok)continue;
+  if(blocks.every(bl=>gatePath(n,walls,bl,blocks)))break;
+ }while(tries<300);
+ state={n,walls,blocks,sel:0,left:nb};par=nb*8;
+ $("goalpill").textContent="Out 0/"+nb;msg("Tap a block, then slide it with the arrows to its gate →");
+ const b=$("board");b.innerHTML="";
+ const g=el("div","grid");g.id="gategrid";g.style.gridTemplateColumns="repeat(7,1fr)";b.appendChild(g);
+ const dp=el("div","dpad");
+ [["",0],["▲",[0,-1]],["",0],["◀",[-1,0]],["▼",[0,1]],["▶",[1,0]]].forEach(([t,d])=>{
+  if(!d){dp.appendChild(el("span","sp"));return}
+  const btn=el("button","",t);btn.onclick=()=>moveGate(d[0],d[1]);dp.appendChild(btn)});
+ b.appendChild(dp);renderGate();
+}
+function gatePath(n,walls,bl,blocks){
+ const q=[[bl.x,bl.y]],seen=new Set([bl.x+","+bl.y]),prev={};
+ while(q.length){const[x,y]=q.shift();
+  if(x===n-1&&y===bl.gy){const p=[];let cur=[x,y];
+   while(!(cur[0]===bl.x&&cur[1]===bl.y)){p.push(cur);cur=prev[cur[0]+","+cur[1]]}
+   return p.reverse()}
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+","+ny;
+   if(nx<0||ny<0||nx>=n||ny>=n||walls.has(k)||seen.has(k))continue;
+   seen.add(k);prev[k]=[x,y];q.push([nx,ny])}}
+ return null;
+}
+function renderGate(){
+ const{n,walls,blocks}=state,g=$("gategrid");g.innerHTML="";
+ for(let y=0;y<n;y++)for(let x=0;x<n+1;x++){
+  const c=el("div","cell");
+  if(x===n){const gi=blocks.findIndex(bl=>bl.gy===y);
+   if(gi>=0){c.textContent="🚪";c.style.background=COLORS[blocks[gi].ci][1];
+    c.title=COLORS[blocks[gi].ci][0]+" gate"}else{c.textContent="🧱";c.style.opacity=.35}
+  }else if(walls.has(x+","+y)){c.textContent="🧱";c.style.background="#3a3a5e"}
+  else{const bi=blocks.findIndex(bl=>!bl.out&&bl.x===x&&bl.y===y);
+   c.style.background="rgba(255,255,255,.10)";
+   if(bi>=0){c.textContent="⬛";c.style.background=COLORS[blocks[bi].ci][1];
+    c.style.boxShadow="0 0 18px "+COLORS[blocks[bi].ci][1];
+    if(state.sel===bi)c.classList.add("sel");
+    c.onclick=()=>{state.sel=bi;beep(520,.06);renderGate()}}}
+  g.appendChild(c)}
+ $("goalpill").textContent="Out "+(blocks.length-state.left)+"/"+blocks.length;hud();
+}
+function moveGate(dx,dy){
+ const bl=state.blocks[state.sel];if(!bl||bl.out){msg("Tap a block first!");return}
+ const nx=bl.x+dx,ny=bl.y+dy;
+ if(nx===state.n){ // trying to exit
+  if(bl.y===bl.gy&&bl.x===state.n-1){bl.out=true;state.left--;moves++;beep(990,.2);
+   msg(COLORS[bl.ci][0]+" escaped! 🎉");
+   const nxt=state.blocks.findIndex(x=>!x.out);if(nxt>=0)state.sel=nxt;
+   renderGate();if(state.left===0)win();return}
+  mistakes++;beep(180,.15);msg("Wrong gate! "+COLORS[bl.ci][0]+" must exit at its own color.");hud();return}
+ if(nx<0||ny<0||ny>=state.n||state.walls.has(nx+","+ny)){beep(160,.08);return}
+ if(state.blocks.some(o=>o!==bl&&!o.out&&o.x===nx&&o.y===ny)){beep(160,.08);msg("Blocked by another block!");return}
+ bl.x=nx;bl.y=ny;moves++;beep(520,.05);renderGate();
+}
+function hintGate(){
+ const bl=state.blocks[state.sel]&&!state.blocks[state.sel].out?state.blocks[state.sel]
+   :state.blocks.find(x=>!x.out);if(!bl)return;
+ state.sel=state.blocks.indexOf(bl);
+ const p=gatePath(state.n,state.walls,bl,state.blocks);
+ msg(p&&p.length?"💡 Slide "+COLORS[bl.ci][0]+" toward row "+(bl.gy+1)+" on the right!":"💡 Move other blocks out of the way!");
+ renderGate();
+}
+/* ---------- Puppy Logic Grid ---------- */
+const PATCH=["#ffd6e8","#c8ecff","#d8f7c8","#fff0b3","#e6d6ff","#ffd9b3","#c8fff2"];
+function startPuppy(){
+ const rnd=mulberry32(seedBase()+level*32452843);
+ const n=Math.min(4+Math.floor((level-1)/6),7);
+ // random valid placement: permutation with no diagonal neighbours
+ let sol=null,tries=0;
+ while(!sol&&tries++<5000){const cols=shuffle([...Array(n).keys()],rnd);
+  if(cols.every((c,r)=>r===0||Math.abs(c-cols[r-1])>1))sol=cols}
+ if(!sol)sol=[...Array(n).keys()].map(i=>(i*2)%n);
+ // color patches = nearest solution cell (Voronoi), so each patch holds 1 puppy
+ const region=[];
+ for(let y=0;y<n;y++){region.push([]);for(let x=0;x<n;x++){
+  let best=0,bd=1e9;sol.forEach((sx,sy)=>{const d=Math.abs(x-sx)+Math.abs(y-sy)+rnd()*.6;
+   if(d<bd){bd=d;best=sy}});region[y].push(best)}}
+ state={n,sol,region,grid:Array.from({length:n},()=>Array(n).fill(0))};par=n+4;
+ $("goalpill").textContent="🐶 0/"+n;
+ msg("One puppy per row, column and color. Puppies may not touch!");
+ const b=$("board");b.innerHTML="";
+ const g=el("div","grid");g.id="pupgrid";g.style.gridTemplateColumns="repeat("+n+",1fr)";
+ b.appendChild(g);renderPuppy();
+}
+function renderPuppy(){
+ const{n,region,grid}=state,g=$("pupgrid");g.innerHTML="";let placed=0;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const c=el("div","cell");c.style.background=PATCH[region[y][x]%PATCH.length];
+  c.textContent=grid[y][x]===2?"🐶":grid[y][x]===1?"✖":"";
+  if(grid[y][x]===1)c.style.color="rgba(38,50,56,.45)";
+  if(grid[y][x]===2)placed++;
+  c.onclick=()=>{grid[y][x]=(grid[y][x]+1)%3;moves++;beep(grid[y][x]===2?760:440,.07);
+   renderPuppy();checkPuppy()};
+  g.appendChild(c)}
+ $("goalpill").textContent="🐶 "+placed+"/"+n;hud();
+}
+function checkPuppy(){
+ const{n,region,grid}=state,pups=[];
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(grid[y][x]===2)pups.push([x,y]);
+ if(pups.length!==n)return;
+ const rows=new Set(pups.map(p=>p[1])),cols=new Set(pups.map(p=>p[0])),
+       regs=new Set(pups.map(p=>region[p[1]][p[0]]));
+ let touch=false;
+ for(let i=0;i<pups.length;i++)for(let j=i+1;j<pups.length;j++)
+  if(Math.abs(pups[i][0]-pups[j][0])<=1&&Math.abs(pups[i][1]-pups[j][1])<=1)touch=true;
+ if(rows.size===n&&cols.size===n&&regs.size===n&&!touch){msg("Every puppy is happy! 🎉");win()}
+ else{mistakes++;beep(180,.15);
+  msg(touch?"Puppies are touching! Move one.":"Not quite — check rows, columns and colors.")}
+ hud();
+}
+function hintPuppy(){
+ const{n,sol,grid}=state;
+ for(let y=0;y<n;y++)if(grid[y][sol[y]]!==2){grid[y][sol[y]]=2;moves++;
+  msg("💡 A puppy belongs in row "+(y+1)+"!");renderPuppy();checkPuppy();return}
+ msg("💡 All hint puppies placed — check the rules!");
+}
+/* ---------- Yarn Basket Sort ---------- */
+const YARN=[["Pink","#ff4d9d"],["Teal","#00b8a9"],["Gold","#ffb300"],["Purple","#7c4dff"],["Blue","#2e9bff"],["Green","#51cf66"]];
+function startYarn(){
+ const rnd=mulberry32(seedBase()+level*49979693);
+ const nc=Math.min(3+Math.floor((level-1)/6),6),per=Math.min(3+Math.floor((level-1)/8),5);
+ let balls=[];for(let i=0;i<nc;i++)for(let j=0;j<per;j++)balls.push(i);
+ shuffle(balls,rnd);
+ const npiles=nc+1,piles=Array.from({length:npiles},()=>[]);
+ balls.forEach((c,i)=>piles[i%npiles].push(c));
+ piles.forEach(p=>shuffle(p,rnd));
+ state={nc,per,piles,sel:-1,left:balls.length,sorted:Array(nc).fill(0)};par=balls.length+2;
+ $("goalpill").textContent="Left "+state.left;
+ msg("Tap a pile, then tap the matching color basket!");
+ const b=$("board");b.innerHTML="";
+ const g=el("div","grid");g.id="yarnpiles";
+ g.style.gridTemplateColumns="repeat("+npiles+",1fr)";b.appendChild(g);
+ const bs=el("div","baskets");
+ for(let ci=0;ci<nc;ci++){const bk=el("div","basket");bk.style.background=YARN[ci][1];
+  bk.innerHTML="<span class='big'>🧺</span>"+YARN[ci][0]+"<small id='ycnt-"+ci+"'>0/"+per+"</small>";
+  bk.onclick=()=>sortYarn(ci);bs.appendChild(bk)}
+ b.appendChild(bs);renderYarn();
+}
+function renderYarn(){
+ const g=$("yarnpiles");g.innerHTML="";
+ state.piles.forEach((pile,pi)=>{const p=el("div","pile"+(state.sel===pi?" sel":""));
+  pile.forEach(ci=>{const ball=el("div","ball","🧶");ball.style.background=YARN[ci][1];p.appendChild(ball)});
+  if(!pile.length)p.appendChild(el("div","","·"));
+  p.onclick=()=>{if(!pile.length)return;state.sel=pi;beep(520,.06);renderYarn()};
+  g.appendChild(p)});
+ for(let ci=0;ci<state.nc;ci++){const e=$("ycnt-"+ci);if(e)e.textContent=state.sorted[ci]+"/"+state.per}
+ $("goalpill").textContent="Left "+state.left;hud();
+}
+function sortYarn(ci){
+ if(state.sel<0){msg("First tap a yarn pile!");return}
+ const pile=state.piles[state.sel];if(!pile.length)return;
+ moves++;const top=pile[pile.length-1];
+ if(top===ci){pile.pop();state.sorted[ci]++;state.left--;state.sel=-1;beep(880,.12);
+  msg(state.left?"Sorted! "+state.left+" balls left.":"All yarn sorted! 🎉")}
+ else{mistakes++;beep(180,.15);msg("That is "+YARN[top][0]+" yarn — wrong basket!")}
+ renderYarn();if(state.left===0)win();
+}
+function hintYarn(){
+ const pi=state.piles.findIndex(p=>p.length);if(pi<0)return;
+ state.sel=pi;renderYarn();
+ const piles=$("yarnpiles").children;if(piles[pi])piles[pi].classList.add("hint");
+ msg("💡 The top ball is "+YARN[state.piles[pi][state.piles[pi].length-1]][0]+"!");
+}
+/* ---------- Shelf Triple Match ---------- */
+const GOODS=["🍎","🧀","🥛","🍞","🍯","🧃","🍪","🥚","🍓","🧁","🍋","🥑","🍇","🧴","🕯️","🧸"];
+function startShelf(){
+ const rnd=mulberry32(seedBase()+level*67867967);
+ const types=Math.min(4+Math.floor((level-1)/4),9),triples=Math.min(2+Math.floor((level-1)/8),3);
+ const goods=shuffle(GOODS.slice(),rnd).slice(0,types);
+ let items=[];goods.forEach(e=>{for(let i=0;i<3*triples;i++)items.push({e,done:false})});
+ shuffle(items,rnd);
+ state={items,tray:[],left:items.length};par=items.length+4;
+ $("goalpill").textContent="Left "+state.left;
+ msg("Tap 3 of a kind to clear them. Do not fill the tray!");
+ const b=$("board");b.innerHTML="";
+ const sh=el("div","");sh.id="shelf";b.appendChild(sh);
+ const tr=el("div","tray");tr.id="tray";b.appendChild(tr);renderShelf();
+}
+function renderShelf(){
+ const sh=$("shelf");sh.innerHTML="";
+ for(let r=0;r<Math.ceil(state.items.length/6);r++){
+  const row=el("div","shelfrow");
+  state.items.slice(r*6,r*6+6).forEach((it,j)=>{const i=r*6+j;
+   const c=el("div","cell"+(it.done?" gone":""),it.e);c.id="shelf-"+i;
+   c.onclick=()=>pickShelf(i);row.appendChild(c)});
+  sh.appendChild(row)}
+ const tr=$("tray");tr.innerHTML="";
+ for(let i=0;i<7;i++)tr.appendChild(el("div","slot",state.tray[i]||""));
+ $("goalpill").textContent="Left "+state.left;hud();
+}
+function pickShelf(i){
+ const it=state.items[i];if(it.done)return;
+ if(state.tray.length>=7){msg("Tray is full! Restart and plan your triples.");beep(180,.15);return}
+ it.done=true;state.left--;moves++;state.tray.push(it.e);beep(620,.07);
+ const same=state.tray.filter(e=>e===it.e).length;
+ if(same===3){state.tray=state.tray.filter(e=>e!==it.e);beep(990,.18);
+  msg("Triple match! "+it.e+it.e+it.e+" cleared!")}
+ renderShelf();
+ if(state.left===0&&state.tray.length===0)win();
+ else if(state.tray.length>=7){mistakes++;msg("Tray full! Tap Restart and try a smarter order.");hud()}
+}
+function hintShelf(){
+ const counts={};state.items.forEach(it=>{if(!it.done)counts[it.e]=(counts[it.e]||0)+1});
+ const inTray={};state.tray.forEach(e=>inTray[e]=(inTray[e]||0)+1);
+ let target=Object.keys(inTray).find(e=>counts[e]>0)||Object.keys(counts)[0];
+ if(!target)return;
+ state.items.forEach((it,i)=>{if(!it.done&&it.e===target){
+  const c=$("shelf-"+i);if(c)c.classList.add("hint")}});
+ msg("💡 Pick the glowing "+target+" items!");
+}
+/* ---------- common controls ---------- */
+const HINTS={cozy:hintCozy,gate:hintGate,puppy:hintPuppy,yarn:hintYarn,shelf:hintShelf};
+$("hint").onclick=()=>{
+ if(hints>0){hints--;hud();HINTS[CFG.type]();return}
+ msg("Watch a short ad for a free hint…");window.__hintPending=true;
+ try{if(window.AndroidAds)AndroidAds.showRewarded();else throw 0}catch(e){window.onRewardUnavailable()}
+};
+window.onRewardEarned=()=>{if(window.__hintPending){window.__hintPending=false;hints++;hud();$("hint").click()}};
+window.onRewardUnavailable=()=>{if(window.__hintPending){window.__hintPending=false;hints++;hud();$("hint").click()}};
+window.onRewardDismissed=()=>{window.__hintPending=false};
+$("restart").onclick=()=>start(level);
+$("prev").onclick=()=>start(level-1);
+$("nextlv").onclick=()=>{if(level<unlocked)start(level+1);else msg("🔒 Finish this level to unlock the next!")};
+$("next").onclick=()=>start(level>=24?1:level+1);
+$("sound").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"🔊":"🔇"};
+start(Math.min(level,unlocked));
+</script></body></html>

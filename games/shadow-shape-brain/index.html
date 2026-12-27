@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Shadow Shape Brain</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;
+    background:
+      radial-gradient(circle at 12% 18%,rgba(34,211,238,.55),transparent 34%),
+      radial-gradient(circle at 88% 8%,rgba(217,70,239,.5),transparent 36%),
+      radial-gradient(circle at 85% 92%,rgba(20,184,166,.65),transparent 42%),
+      radial-gradient(circle at 8% 88%,rgba(124,58,237,.65),transparent 40%),
+      linear-gradient(160deg,#1b0647 0%,#3b0a7a 38%,#0b3b6e 72%,#047a72 100%);
+  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.8;
+    background:
+      radial-gradient(circle,rgba(255,255,255,.9) 0 2px,transparent 3px) 8% 22%/90px 130px,
+      radial-gradient(circle,rgba(253,224,71,.9) 0 2px,transparent 3px) 82% 16%/110px 150px,
+      radial-gradient(circle,rgba(103,232,249,.9) 0 2px,transparent 3px) 65% 78%/100px 140px,
+      radial-gradient(circle,rgba(249,168,212,.9) 0 2px,transparent 3px) 22% 70%/120px 160px;}
+  #app{position:relative;max-width:480px;height:100dvh;margin:0 auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:8px}
+  /* ---------- header ---------- */
+  header{text-align:center;position:relative}
+  h1{font-size:clamp(30px,9vw,44px);line-height:.98;font-weight:900;letter-spacing:.5px;
+    filter:drop-shadow(0 3px 0 rgba(20,0,60,.85)) drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+  h1 .w{color:#fff}
+  h1 .shape{background:linear-gradient(90deg,#22d3ee,#34d399 45%,#a3e635 75%,#facc15);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  h1 .brain{background:linear-gradient(90deg,#f472b6,#e879f9 55%,#a78bfa);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  h1 .brainIcon{font-size:.82em;filter:drop-shadow(0 0 10px rgba(232,121,249,.95))}
+  .tagline{font-size:12.5px;font-weight:800;color:#c4b5fd;letter-spacing:1.6px;text-transform:uppercase;margin-top:2px}
+  /* ---------- HUD ---------- */
+  #hud{display:flex;align-items:center;gap:8px}
+  .pill{display:flex;align-items:center;gap:6px;background:linear-gradient(180deg,#1e1b4b,#111133);
+    border:2px solid rgba(103,232,249,.75);border-radius:999px;padding:6px 14px;font-weight:900;font-size:15px;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.4);white-space:nowrap}
+  .pill .flag{color:#f472b6}
+  #levelName{flex:1;text-align:center;font-size:13px;font-weight:900;color:#e0e7ff;letter-spacing:.6px;
+    text-shadow:0 2px 6px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .iconBtn{width:42px;height:42px;flex:0 0 42px;border-radius:50%;border:2px solid rgba(165,243,252,.8);cursor:pointer;
+    background:radial-gradient(circle at 32% 28%,#67e8f9,#0369a1 72%);color:#fff;font-size:18px;font-weight:900;
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.5),0 4px 12px rgba(0,0,0,.45)}
+  .iconBtn:active{transform:scale(.93)}
+  /* ---------- match meter ---------- */
+  #meterWrap{display:flex;align-items:center;gap:9px;background:rgba(10,6,50,.55);border:1.5px solid rgba(167,139,250,.55);
+    border-radius:999px;padding:5px 8px 5px 14px;box-shadow:inset 0 2px 8px rgba(0,0,0,.5)}
+  #meterLabel{font-size:12px;font-weight:900;letter-spacing:1px;color:#bae6fd;white-space:nowrap}
+  #meterTrack{flex:1;height:16px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.55)}
+  #meterFill{height:100%;width:0%;border-radius:999px;transition:width .18s ease;
+    background:linear-gradient(90deg,#06b6d4,#22c55e 60%,#a3e635);
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.55),0 0 12px rgba(74,222,128,.8)}
+  #meterPct{font-size:16px;font-weight:900;min-width:52px;text-align:right;color:#bbf7d0;text-shadow:0 0 10px rgba(74,222,128,.8)}
+  #meterWrap.hot{border-color:#4ade80;box-shadow:0 0 16px rgba(74,222,128,.75),inset 0 2px 8px rgba(0,0,0,.5)}
+  /* ---------- stage ---------- */
+  #stage{position:relative;flex:1;min-height:290px;border-radius:26px;overflow:hidden;
+    background:linear-gradient(180deg,#fff7e0 0%,#fdeecb 46%,#f6ddae 78%,#ecd3a4 100%);
+    border:3px solid rgba(255,255,255,.65);
+    box-shadow:inset 0 0 0 2px rgba(180,120,40,.18),inset 0 -26px 44px rgba(180,120,40,.28),0 14px 34px rgba(0,0,0,.5);
+    cursor:grab}
+  #stage:active{cursor:grabbing}
+  #spotlight{position:absolute;top:-6px;left:-14px;width:62%;height:88%;pointer-events:none;
+    background:linear-gradient(112deg,rgba(255,214,90,.75),rgba(255,236,170,.32) 55%,transparent 78%);
+    clip-path:polygon(0 0,16% 0,100% 100%,6% 100%);mix-blend-mode:multiply;filter:blur(1px)}
+  #lamp{position:absolute;top:-4px;left:-8px;font-size:40px;transform:rotate(38deg);pointer-events:none;
+    filter:drop-shadow(0 0 16px rgba(253,224,71,.95))}
+  .panelLabel{position:absolute;top:9px;font-size:11px;font-weight:900;letter-spacing:1.6px;color:#7c4a12;
+    background:rgba(255,255,255,.62);padding:3px 10px;border-radius:999px;pointer-events:none;z-index:3}
+  #objLabel{left:12px}#shadowLabel{right:12px;color:#14532d}
+  #divider{position:absolute;top:8%;bottom:12%;left:50%;width:2px;pointer-events:none;
+    background:repeating-linear-gradient(180deg,rgba(146,96,32,.4) 0 7px,transparent 7px 14px)}
+  .svgBox{position:absolute;top:5%;bottom:9%;width:50%;pointer-events:none}
+  #objBox{left:0}#shadowBox{right:0}
+  .svgBox svg{width:100%;height:100%;overflow:visible}
+  #pedestal{position:absolute;left:5%;bottom:4.5%;width:40%;height:34px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 38%,#ffffff,#e7dcff 55%,#b9a8e8 100%);
+    box-shadow:0 10px 0 rgba(120,90,200,.35),0 16px 26px rgba(90,60,20,.35),0 0 22px rgba(103,232,249,.55)}
+  #pedestalShadow{position:absolute;left:11%;bottom:calc(4.5% + 12px);width:28%;height:15px;border-radius:50%;
+    background:rgba(60,40,90,.35);filter:blur(4px);pointer-events:none}
+  #dragHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;pointer-events:none;
+    background:linear-gradient(180deg,#2e1065,#170845);border:1.5px solid rgba(167,139,250,.8);border-radius:999px;
+    padding:5px 16px;font-size:13px;font-weight:900;white-space:nowrap;box-shadow:0 5px 14px rgba(0,0,0,.45)}
+  #dragHint b{color:#67e8f9}
+  #stage.shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}55%{transform:translateX(7px)}80%{transform:translateX(-4px)}}
+  #stage.perfect{box-shadow:0 0 0 3px #4ade80,0 0 34px rgba(74,222,128,.9),0 14px 34px rgba(0,0,0,.5)}
+  /* ---------- controls ---------- */
+  #controls{display:flex;align-items:center;gap:8px}
+  .rotBtns{display:grid;grid-template-columns:repeat(2,52px);grid-template-rows:repeat(2,44px);gap:6px}
+  .rotBtn{border:none;border-radius:16px;cursor:pointer;color:#fff;font-size:20px;font-weight:900;
+    background:linear-gradient(180deg,#8b5cf6,#5b21b6);border:2px solid rgba(221,214,254,.75);
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.45),0 5px 0 #3b0a7a,0 8px 16px rgba(0,0,0,.45)}
+  .rotBtn:active{transform:translateY(3px);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),0 2px 0 #3b0a7a}
+  #checkBtn{flex:1;height:94px;border:none;border-radius:22px;cursor:pointer;color:#fff;
+    background:linear-gradient(180deg,#4ade80,#16a34a 70%);border:2.5px solid rgba(220,252,231,.9);
+    box-shadow:inset 0 4px 0 rgba(255,255,255,.55),0 6px 0 #14532d,0 12px 24px rgba(0,0,0,.5);
+    font-family:inherit;font-weight:900}
+  #checkBtn .big{display:block;font-size:23px;text-shadow:0 2px 0 rgba(20,83,45,.7)}
+  #checkBtn .small{display:block;font-size:12.5px;font-weight:800;color:#dcfce7;margin-top:2px}
+  #checkBtn:active{transform:translateY(4px);box-shadow:inset 0 4px 0 rgba(255,255,255,.55),0 2px 0 #14532d}
+  #bottomRow{display:flex;gap:10px}
+  .bigBtn{flex:1;height:58px;border:none;border-radius:20px;cursor:pointer;color:#fff;font-family:inherit;
+    font-size:21px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #hintBtn{background:linear-gradient(180deg,#fbbf24,#f97316 75%);border:2.5px solid rgba(254,243,199,.95);
+    box-shadow:inset 0 4px 0 rgba(255,255,255,.6),0 6px 0 #9a3412,0 12px 24px rgba(0,0,0,.5)}
+  #restartBtn{background:linear-gradient(180deg,#2dd4bf,#0284c7 80%);border:2.5px solid rgba(207,250,254,.95);
+    box-shadow:inset 0 4px 0 rgba(255,255,255,.6),0 6px 0 #0c4a6e,0 12px 24px rgba(0,0,0,.5)}
+  .bigBtn:active{transform:translateY(4px)}
+  #statsLine{text-align:center;font-size:12.5px;font-weight:800;color:#c7d2fe;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+  /* ---------- toast / overlays ---------- */
+  #toast{position:fixed;left:50%;top:16%;transform:translate(-50%,-16px);z-index:60;max-width:88vw;text-align:center;
+    background:linear-gradient(180deg,#312e81,#1e1b4b);border:2px solid rgba(165,243,252,.85);border-radius:18px;
+    padding:12px 20px;font-size:16px;font-weight:900;opacity:0;pointer-events:none;transition:all .25s ease;
+    box-shadow:0 14px 34px rgba(0,0,0,.6)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;
+    background:rgba(12,2,40,.72);backdrop-filter:blur(4px)}
+  .overlay.show{display:flex}
+  .card{width:100%;max-width:400px;max-height:88dvh;overflow:auto;text-align:center;border-radius:28px;padding:26px 22px;
+    background:linear-gradient(170deg,#3b0a7a,#1e1b4b 60%,#083344);border:3px solid rgba(167,139,250,.85);
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.3),0 24px 60px rgba(0,0,0,.7)}
+  .card h2{font-size:30px;font-weight:900;margin-bottom:6px}
+  .card p{color:#c7d2fe;font-weight:700;font-size:15px;line-height:1.45}
+  #winStars{font-size:58px;letter-spacing:8px;margin:8px 0 2px}
+  #winStars span{color:rgba(255,255,255,.22);display:inline-block}
+  #winStars span.on{color:#facc15;text-shadow:0 0 22px rgba(250,204,21,.95),0 4px 0 #a16207;animation:pop .5s ease both}
+  #winStars span.on:nth-child(2){animation-delay:.15s}#winStars span.on:nth-child(3){animation-delay:.3s}
+  @keyframes pop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.35) rotate(8deg)}100%{transform:scale(1)}}
+  .cardBtn{display:block;width:100%;margin-top:14px;height:56px;border:none;border-radius:18px;cursor:pointer;
+    font-family:inherit;font-size:19px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .cardBtn.primary{background:linear-gradient(180deg,#4ade80,#16a34a);border:2.5px solid rgba(220,252,231,.9);
+    box-shadow:inset 0 4px 0 rgba(255,255,255,.55),0 6px 0 #14532d}
+  .cardBtn.secondary{background:linear-gradient(180deg,#38bdf8,#2563eb);border:2.5px solid rgba(224,242,254,.9);
+    box-shadow:inset 0 4px 0 rgba(255,255,255,.55),0 6px 0 #1e3a8a}
+  .cardBtn:active{transform:translateY(3px)}
+  #levelGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+  .lvlBtn{height:62px;border:none;border-radius:16px;cursor:pointer;font-family:inherit;color:#fff;font-weight:900;
+    background:linear-gradient(180deg,#8b5cf6,#5b21b6);border:2px solid rgba(221,214,254,.8);
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.45),0 4px 0 #3b0a7a;font-size:17px;line-height:1.15}
+  .lvlBtn small{display:block;font-size:11px;color:#fde68a;letter-spacing:1px}
+  .lvlBtn.current{outline:3px solid #4ade80;outline-offset:2px}
+  .lvlBtn.locked{background:linear-gradient(180deg,#475569,#1e293b);border-color:rgba(148,163,184,.6);
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.25),0 4px 0 #0f172a;cursor:not-allowed;color:#94a3b8}
+  .confetti{position:fixed;top:-14px;z-index:55;width:10px;height:16px;border-radius:3px;pointer-events:none;
+    animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(108dvh) rotate(720deg);opacity:.15}}
+  @media (max-height:700px){
+    h1{font-size:29px}.tagline{display:none}
+    #checkBtn{height:78px}.rotBtns{grid-template-rows:repeat(2,36px)}
+    .bigBtn{height:50px;font-size:19px}#statsLine{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><span class="w">Shadow</span> <span class="brainIcon">🧠</span><br>
+        <span class="shape">Shape</span> <span class="brain">Brain</span></h1>
+    <div class="tagline">Rotate • Match the Shadow • Train Your Brain</div>
+  </header>
+
+  <div id="hud">
+    <div class="pill"><span class="flag">🚩</span><span id="levelPill">LEVEL 1</span></div>
+    <div id="levelName">Orbit Cluster</div>
+    <div class="pill" title="Total stars">⭐ <span id="totalStars">0</span></div>
+    <button class="iconBtn" id="levelsBtn" aria-label="Choose level">☰</button>
+    <button class="iconBtn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  </div>
+
+  <div id="meterWrap">
+    <span id="meterLabel">SHADOW MATCH</span>
+    <div id="meterTrack"><div id="meterFill"></div></div>
+    <span id="meterPct">0%</span>
+  </div>
+
+  <div id="stage" aria-label="Drag to rotate the shape">
+    <div id="spotlight"></div>
+    <div id="lamp">🔦</div>
+    <div class="panelLabel" id="objLabel">✨ OBJECT</div>
+    <div class="panelLabel" id="shadowLabel">🎯 SHADOW TARGET</div>
+    <div id="divider"></div>
+    <div class="svgBox" id="objBox"></div>
+    <div class="svgBox" id="shadowBox"></div>
+    <div id="pedestalShadow"></div>
+    <div id="pedestal"></div>
+    <div id="dragHint">↻ <b>Rotate</b> — Drag to rotate the shape 👆</div>
+  </div>
+
+  <div id="controls">
+    <div class="rotBtns">
+      <button class="rotBtn" id="btnLeft" aria-label="Rotate left">◀</button>
+      <button class="rotBtn" id="btnRight" aria-label="Rotate right">▶</button>
+      <button class="rotBtn" id="btnUp" aria-label="Tilt up">▲</button>
+      <button class="rotBtn" id="btnDown" aria-label="Tilt down">▼</button>
+    </div>
+    <button id="checkBtn">
+      <span class="big">✓ CHECK MATCH</span>
+      <span class="small">Reach 90% to complete the level</span>
+    </button>
+  </div>
+
+  <div id="bottomRow">
+    <button class="bigBtn" id="hintBtn">💡 Hint</button>
+    <button class="bigBtn" id="restartBtn">↻ Restart</button>
+  </div>
+  <div id="statsLine">Moves: 0 &nbsp;•&nbsp; Time: 0s &nbsp;•&nbsp; Hints: 0</div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<div class="overlay" id="winOverlay">
+  <div class="card">
+    <h2 id="winTitle">🎉 Level Complete!</h2>
+    <div id="winStars"><span>★</span><span>★</span><span>★</span></div>
+    <p id="winMsg">Perfect shadow match!</p>
+    <p id="winStats" style="margin-top:8px"></p>
+    <button class="cardBtn primary" id="nextBtn">Next Level ▶</button>
+    <button class="cardBtn secondary" id="replayBtn">↻ Replay Level</button>
+    <button class="cardBtn secondary" id="winLevelsBtn">☰ All Levels</button>
+  </div>
+</div>
+
+<div class="overlay" id="levelsOverlay">
+  <div class="card">
+    <h2>🗺️ Choose Level</h2>
+    <p>24 brain levels. Finish a level to unlock the next one.<br>⭐⭐⭐ = a near-perfect shadow match.</p>
+    <div id="levelGrid"></div>
+    <button class="cardBtn secondary" id="closeLevelsBtn">Close</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Shadow Shape Brain — offline English brain game.
+   The object is a glossy 3D-LOOK shape built from CSS/SVG parts
+   (spheres, cubes, cones, gems, rings, capsules) projected with simple
+   rotation maths. It is NOT true realistic 3D.
+   Mechanic: drag / buttons rotate the object (yaw + pitch). Its black
+   shadow silhouette on the wall must line up with the green dashed
+   target outline (the same parts projected at the target angles).
+   Match % comes from angular distance to the target, so the target
+   angle is always an exact 100% solution, and 5-degree button steps
+   can always reach it exactly (targets/starts are multiples of 5).
+   ===================================================================== */
+var TOTAL_LEVELS = 24;
+var WIN_MATCH = 90;
+
+/* colour pairs: [light, mid, dark] for glossy gradients */
+var PALETTE = [
+  ["#a5f3fc","#06b6d4","#155e75"],  /* teal   */
+  ["#e9d5ff","#a855f7","#581c87"],  /* purple */
+  ["#fed7aa","#f97316","#9a3412"],  /* orange */
+  ["#fbcfe8","#ec4899","#831843"],  /* pink   */
+  ["#bbf7d0","#22c55e","#14532d"],  /* green  */
+  ["#fef08a","#eab308","#854d0e"],  /* yellow */
+  ["#bfdbfe","#3b82f6","#1e3a8a"],  /* blue   */
+  ["#fecaca","#ef4444","#7f1d1d"]   /* red    */
+];
+
+/* Part: type, x/y/z (y up), size. First 3 parts of each template are
+   spread wide so early levels (3 parts) already make a clear shadow. */
+var TEMPLATES = [
+  { name:"Orbit Cluster", parts:[
+    {t:"sphere", x:-34,y: 26,z:  0,s:27},{t:"cone",  x: 36,y:  8,z: 12,s:24},
+    {t:"cube",   x:  4,y:-34,z: 22,s:25},{t:"sphere",x:-40,y:-36,z:-12,s:18},
+    {t:"gem",    x: 40,y:-40,z:-16,s:17},{t:"ring",  x: -4,y: 44,z:-20,s:16}]},
+  { name:"Twin Peaks", parts:[
+    {t:"cone",   x:-34,y: 18,z:  6,s:25},{t:"cone",  x: 34,y: 26,z:-10,s:21},
+    {t:"cube",   x:  0,y:-36,z: 18,s:26},{t:"sphere",x: 42,y:-34,z:  4,s:17},
+    {t:"sphere", x:-44,y:-30,z:-14,s:15},{t:"capsule",x: 2,y: 42,z: 22,s:15}]},
+  { name:"Cube Comet", parts:[
+    {t:"cube",   x:-30,y: 30,z: 14,s:26},{t:"sphere",x: 36,y:-30,z:- 6,s:23},
+    {t:"gem",    x: 34,y: 34,z:-18,s:19},{t:"capsule",x:-38,y:-32,z:  8,s:17},
+    {t:"ring",   x:  2,y: -2,z: 30,s:18},{t:"cone",  x: -2,y:-48,z:-22,s:15}]},
+  { name:"Ring Runner", parts:[
+    {t:"ring",   x:-30,y: 24,z: 10,s:26},{t:"sphere",x: 38,y: 30,z:-14,s:20},
+    {t:"capsule",x: 10,y:-38,z: 20,s:20},{t:"cube",  x:-42,y:-34,z:-10,s:19},
+    {t:"gem",    x: 44,y:-26,z: 16,s:16},{t:"sphere",x: -6,y: 48,z:-24,s:14}]},
+  { name:"Gem Tower", parts:[
+    {t:"gem",    x:  0,y: 42,z:  8,s:23},{t:"cube",  x:-36,y:- 8,z:-14,s:24},
+    {t:"sphere", x: 38,y:-30,z: 16,s:22},{t:"cone",  x: 40,y: 28,z:-20,s:18},
+    {t:"capsule",x:-40,y:-42,z: 12,s:16},{t:"ring",  x:  4,y:-46,z:-26,s:15}]},
+  { name:"Capsule Crew", parts:[
+    {t:"capsule",x:-34,y: 22,z: 16,s:22},{t:"capsule",x:36,y:-24,z:-12,s:20},
+    {t:"sphere", x: 34,y: 36,z: 20,s:19},{t:"cube",  x:-36,y:-38,z:-16,s:21},
+    {t:"cone",   x:  2,y:  2,z: 34,s:18},{t:"gem",   x:  0,y:-50,z:-24,s:14}]},
+  { name:"Cone Crown", parts:[
+    {t:"cone",   x:  0,y: 40,z:  0,s:26},{t:"sphere",x:-40,y:-26,z: 14,s:21},
+    {t:"cube",   x: 40,y:-30,z:-12,s:23},{t:"ring",  x:-42,y: 30,z:-18,s:17},
+    {t:"gem",    x: 44,y: 26,z: 18,s:16},{t:"sphere",x:  2,y:-48,z: 26,s:15}]},
+  { name:"Sphere Spiral", parts:[
+    {t:"sphere", x:-36,y: 34,z: 18,s:22},{t:"sphere",x: 38,y: 10,z:-16,s:25},
+    {t:"cube",   x:-12,y:-40,z: 24,s:23},{t:"cone",  x: 42,y:-40,z:  6,s:18},
+    {t:"capsule",x:-46,y:-18,z:-20,s:16},{t:"ring",  x:  8,y: 48,z:-26,s:15}]}
+];
+
+function mulberry32(seed){
+  var a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function normAngle(a){ a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; }
+function angleDiff(to, from){ return normAngle(to - from); }
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+function makeLevel(n){
+  var rng = mulberry32(97003 + n * 7919);
+  var tpl = TEMPLATES[(n - 1) % TEMPLATES.length];
+  var count = 3 + Math.min(3, Math.floor((n - 1) / 6)); /* 3..6 parts */
+  var parts = tpl.parts.slice(0, count).map(function(p, i){
+    return {
+      t: p.t,
+      x: p.x + Math.round((rng() * 10 - 5) / 1),
+      y: p.y + Math.round((rng() * 10 - 5) / 1),
+      z: p.z + Math.round((rng() * 12 - 6) / 1),
+      s: Math.max(12, p.s + Math.round(rng() * 4 - 2)),
+      c: (i * 2 + n) % PALETTE.length
+    };
+  });
+  /* Target + start are multiples of 5 degrees -> exact button solution. */
+  var targetYaw   = Math.round((rng() * 300 - 150) / 15) * 15;
+  var targetPitch = Math.round((rng() * 90 - 45) / 15) * 15;
+  var offsetYaw   = (rng() < 0.5 ? -1 : 1) * (75 + Math.round(rng() * 4) * 15); /* 75..135 */
+  var offsetPitch = [-45, -30, 30, 45][Math.floor(rng() * 4)];
+  return {
+    level: n,
+    name: tpl.name + (n > TEMPLATES.length ? " " + (Math.floor((n - 1) / TEMPLATES.length) + 1) : ""),
+    parts: parts,
+    targetYaw: targetYaw,
+    targetPitch: targetPitch,
+    startYaw: normAngle(targetYaw + offsetYaw),
+    startPitch: clamp(targetPitch + offsetPitch, -65, 65),
+    parMoves: 16 + count * 5
+  };
+}
+
+function angularDistance(lv, yaw, pitch){
+  var dy = angleDiff(lv.targetYaw, yaw);
+  var dp = lv.targetPitch - pitch;
+  return Math.sqrt(dy * dy + dp * dp);
+}
+function matchPercent(lv, yaw, pitch){
+  var d = angularDistance(lv, yaw, pitch);
+  return clamp(Math.round(100 - d * 0.85), 0, 100);
+}
+function starsFor(match, hintsUsed){
+  var s = match >= 97 ? 3 : (match >= 93 ? 2 : 1);
+  if (hintsUsed > 0) s = Math.min(s, 2);
+  return s;
+}
+
+/* Project one part: rotate around Y (yaw), then X (pitch). y is up. */
+function project(p, yawDeg, pitchDeg){
+  var yaw = yawDeg * Math.PI / 180, pitch = pitchDeg * Math.PI / 180;
+  var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  var x1 = p.x * cy + p.z * sy;
+  var z1 = -p.x * sy + p.z * cy;
+  var y2 = p.y * cp - z1 * sp;
+  var z2 = p.y * sp + z1 * cp;
+  var scale = 0.92 * (1 + z2 / 620);           /* gentle perspective */
+  return { x: 100 + x1 * 0.92, y: 128 - y2 * 0.92, z: z2, s: p.s * scale };
+}
+
+/* Silhouette geometry for one part at the current angles. The SAME
+   geometry draws the glossy object, its black shadow and the dashed
+   target, so at the target angles the shadow fits the outline exactly. */
+function partShape(p, yaw, pitch, mode, gradPrefix){
+  var q = project(p, yaw, pitch);
+  var s = q.s, x = q.x, y = q.y;
+  var fill, stroke, extra = "";
+  if (mode === "object"){
+    fill = "url(#" + gradPrefix + p.c + ")";
+    stroke = ' stroke="rgba(255,255,255,.55)" stroke-width="1.6"';
+  } else if (mode === "shadow"){
+    fill = "#1b2342"; stroke = ' stroke="rgba(10,14,40,.9)" stroke-width="1.4"';
+  } else { /* target outline */
+    fill = "rgba(34,197,94,.10)";
+    stroke = ' stroke="#16c95e" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"';
+  }
+  var rot = 0, body = "";
+  if (p.t === "sphere"){
+    body = '<circle cx="' + x + '" cy="' + y + '" r="' + s + '" fill="' + fill + '"' + stroke + '/>';
+    if (mode === "object")
+      extra = '<ellipse cx="' + (x - s * .38) + '" cy="' + (y - s * .42) + '" rx="' + (s * .34) +
+              '" ry="' + (s * .2) + '" fill="rgba(255,255,255,.85)" transform="rotate(-28 ' + x + ' ' + y + ')"/>';
+  } else if (p.t === "cube"){
+    rot = yaw * 0.55 + pitch * 0.35;
+    var h = s * 0.86;
+    body = '<rect x="' + (x - h) + '" y="' + (y - h) + '" width="' + (h * 2) + '" height="' + (h * 2) +
+           '" rx="' + (s * .28) + '" fill="' + fill + '"' + stroke + '/>';
+    if (mode === "object")
+      extra = '<path d="M' + (x - h) + ' ' + (y - h + s * .5) + ' L' + (x - h + s * .5) + ' ' + (y - h) +
+              ' L' + (x + h) + ' ' + (y - h) + ' L' + (x + h - s * .5) + ' ' + (y - h + s * .5) +
+              ' Z" fill="rgba(255,255,255,.38)"/>' +
+              '<ellipse cx="' + (x - s * .4) + '" cy="' + (y - s * .45) + '" rx="' + (s * .3) + '" ry="' + (s * .16) +
+              '" fill="rgba(255,255,255,.7)"/>';
+  } else if (p.t === "cone"){
+    rot = yaw * 0.65 - pitch * 0.2;
+    var w = s * 0.78, hh = s * 1.25;
+    body = '<path d="M' + x + ' ' + (y - hh) + ' Q' + (x + w * .55) + ' ' + (y - hh * .1) + ' ' + (x + w) + ' ' + (y + hh * .72) +
+           ' Q' + x + ' ' + (y + hh) + ' ' + (x - w) + ' ' + (y + hh * .72) +
+           ' Q' + (x - w * .55) + ' ' + (y - hh * .1) + ' ' + x + ' ' + (y - hh) + ' Z" fill="' + fill + '"' + stroke + '/>';
+    if (mode === "object")
+      extra = '<ellipse cx="' + (x - s * .3) + '" cy="' + (y - s * .35) + '" rx="' + (s * .2) + '" ry="' + (s * .5) +
+              '" fill="rgba(255,255,255,.55)" transform="rotate(14 ' + x + ' ' + y + ')"/>';
+  } else if (p.t === "gem"){
+    rot = yaw * 0.5 + pitch * 0.25;
+    var gw = s * 0.82, gh = s * 1.12;
+    body = '<polygon points="' + x + ',' + (y - gh) + ' ' + (x + gw) + ',' + (y - gh * .15) + ' ' +
+           x + ',' + (y + gh) + ' ' + (x - gw) + ',' + (y - gh * .15) + '" fill="' + fill + '"' + stroke + '/>';
+    if (mode === "object")
+      extra = '<polygon points="' + x + ',' + (y - gh) + ' ' + (x + gw) + ',' + (y - gh * .15) + ' ' +
+              x + ',' + (y - gh * .15) + '" fill="rgba(255,255,255,.45)"/>';
+  } else if (p.t === "ring"){
+    rot = pitch * 0.4;
+    var rx = Math.max(s * 0.3, s * Math.abs(Math.cos(yaw * Math.PI / 180)));
+    var ringStroke = mode === "object" ? fill : (mode === "shadow" ? "#1b2342" : "none");
+    if (mode === "target"){
+      body = '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + s + '" fill="none"' +
+             ' stroke="#16c95e" stroke-width="' + (s * .42) + '" stroke-dasharray="7 6" opacity=".55"/>';
+    } else {
+      body = '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + s + '" fill="none"' +
+             ' stroke="' + ringStroke + '" stroke-width="' + (s * .42) + '"/>';
+      if (mode === "object")
+        extra = '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + s + '" fill="none"' +
+                ' stroke="rgba(255,255,255,.5)" stroke-width="' + (s * .13) + '" stroke-dasharray="' + (s * 1.1) + ' ' + (s * 4) + '"/>';
+    }
+  } else { /* capsule */
+    rot = yaw * 0.6 + pitch * 0.3;
+    var cw = s * 0.58, ch = s * 1.15;
+    body = '<rect x="' + (x - cw) + '" y="' + (y - ch) + '" width="' + (cw * 2) + '" height="' + (ch * 2) +
+           '" rx="' + cw + '" fill="' + fill + '"' + stroke + '/>';
+    if (mode === "object")
+      extra = '<ellipse cx="' + (x - cw * .42) + '" cy="' + (y - ch * .45) + '" rx="' + (cw * .34) + '" ry="' + (ch * .34) +
+              '" fill="rgba(255,255,255,.75)"/>';
+  }
+  return { z: q.z, svg: '<g transform="rotate(' + rot.toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')">' + body + extra + '</g>' };
+}
+
+function sceneSVG(lv, yaw, pitch, mode, gradPrefix){
+  var defs = "";
+  if (mode === "object"){
+    defs = "<defs>" + PALETTE.map(function(c, i){
+      return '<radialGradient id="' + gradPrefix + i + '" cx="32%" cy="26%" r="85%">' +
+        '<stop offset="0%" stop-color="' + c[0] + '"/>' +
+        '<stop offset="45%" stop-color="' + c[1] + '"/>' +
+        '<stop offset="100%" stop-color="' + c[2] + '"/></radialGradient>';
+    }).join("") + "</defs>";
+  }
+  var shapes = lv.parts.map(function(p){ return partShape(p, yaw, pitch, mode, gradPrefix); });
+  shapes.sort(function(a, b){ return a.z - b.z; }); /* far parts first */
+  return '<svg viewBox="0 0 200 256" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+         defs + shapes.map(function(s){ return s.svg; }).join("") + "</svg>";
+}
+
+/* Node export for offline solvability tests (ignored in the browser). */
+if (typeof module !== "undefined" && module.exports){
+  module.exports = { TOTAL_LEVELS:TOTAL_LEVELS, WIN_MATCH:WIN_MATCH, makeLevel:makeLevel,
+    matchPercent:matchPercent, angularDistance:angularDistance, starsFor:starsFor,
+    normAngle:normAngle, angleDiff:angleDiff, sceneSVG:sceneSVG };
+}
+
+/* ============================ browser game ============================ */
+if (typeof document !== "undefined"){
+  var $ = function(id){ return document.getElementById(id); };
+  var SAVE_KEY = "shadow-shape-brain-v1";
+  var progress = { unlocked:1, stars:{}, best:{}, current:1, sound:true };
+  try {
+    var saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    if (saved && typeof saved === "object") progress = Object.assign(progress, saved);
+  } catch(e){}
+  function saveProgress(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch(e){} }
+
+  var lv = null, yaw = 0, pitch = 0, moves = 0, hintsUsed = 0, startedAt = 0, timer = null, won = false;
+  var pendingHint = false, toastTimer = null, audioCtx = null;
+
+  function beep(freq, dur, type, vol, delay){
+    if (!progress.sound) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var t = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.15));
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + (dur || 0.15) + 0.02);
+    } catch(e){}
+  }
+  function toast(msg, ms){
+    var el = $("toast"); el.textContent = msg; el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, ms || 2400);
+  }
+  function totalStars(){
+    return Object.keys(progress.stars).reduce(function(a, k){ return a + (progress.stars[k] || 0); }, 0);
+  }
+  function elapsed(){ return Math.max(0, Math.floor((Date.now() - startedAt) / 1000)); }
+
+  function render(){
+    $("objBox").innerHTML = sceneSVG(lv, yaw, pitch, "object", "g");
+    /* target outline first, live black shadow on top of it */
+    $("shadowBox").innerHTML =
+      '<div style="position:absolute;inset:0">' + sceneSVG(lv, lv.targetYaw, lv.targetPitch, "target", "t") + "</div>" +
+      '<div style="position:absolute;inset:0;opacity:.94">' + sceneSVG(lv, yaw, pitch, "shadow", "s") + "</div>";
+    var m = matchPercent(lv, yaw, pitch);
+    $("meterFill").style.width = m + "%";
+    $("meterPct").textContent = m + "%";
+    $("meterWrap").classList.toggle("hot", m >= WIN_MATCH);
+    $("stage").classList.toggle("perfect", m >= 97);
+    $("statsLine").textContent = "Moves: " + moves + "  •  Time: " + elapsed() + "s  •  Hints: " + hintsUsed +
+      (progress.best[lv.level] ? "  •  Best match: " + progress.best[lv.level] + "%" : "");
+  }
+
+  function loadLevel(n){
+    lv = makeLevel(clamp(n, 1, TOTAL_LEVELS));
+    yaw = lv.startYaw; pitch = lv.startPitch;
+    moves = 0; hintsUsed = 0; won = false; pendingHint = false;
+    startedAt = Date.now();
+    progress.current = lv.level; saveProgress();
+    $("levelPill").textContent = "LEVEL " + lv.level;
+    $("levelName").textContent = lv.name;
+    $("totalStars").textContent = totalStars();
+    $("winOverlay").classList.remove("show");
+    $("levelsOverlay").classList.remove("show");
+    clearInterval(timer);
+    timer = setInterval(function(){ if (!won) renderStatsOnly(); }, 1000);
+    render();
+  }
+  function renderStatsOnly(){
+    $("statsLine").textContent = "Moves: " + moves + "  •  Time: " + elapsed() + "s  •  Hints: " + hintsUsed +
+      (progress.best[lv.level] ? "  •  Best match: " + progress.best[lv.level] + "%" : "");
+  }
+  function restart(){
+    yaw = lv.startYaw; pitch = lv.startPitch;
+    moves = 0; hintsUsed = 0; won = false; startedAt = Date.now();
+    beep(520, .12, "triangle", .1);
+    toast("↻ Level restarted — find the shadow!");
+    render();
+  }
+
+  function maybeSnap(){
+    if (angularDistance(lv, yaw, pitch) <= 5){
+      var wasOff = (yaw !== lv.targetYaw || pitch !== lv.targetPitch);
+      yaw = lv.targetYaw; pitch = lv.targetPitch;
+      if (wasOff){ beep(1046, .18, "sine", .13); toast("✨ Perfect alignment! Press CHECK MATCH ✓"); }
+      return true;
+    }
+    return false;
+  }
+  function rotateBy(dYaw, dPitch, countMove){
+    if (won) return;
+    yaw = normAngle(yaw + dYaw);
+    pitch = clamp(pitch + dPitch, -70, 70);
+    if (countMove) moves++;
+    maybeSnap();
+    render();
+  }
+
+  /* drag to rotate */
+  var drag = null;
+  var stage = $("stage");
+  stage.addEventListener("pointerdown", function(e){
+    if (won) return;
+    drag = { x:e.clientX, y:e.clientY, yaw:yaw, pitch:pitch, moved:false };
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", function(e){
+    if (!drag || won) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    yaw = normAngle(drag.yaw + dx * 0.45);
+    pitch = clamp(drag.pitch + dy * 0.35, -70, 70);
+    if (angularDistance(lv, yaw, pitch) <= 3){ yaw = lv.targetYaw; pitch = lv.targetPitch; }
+    render();
+  });
+  function endDrag(){
+    if (!drag) return;
+    if (drag.moved){ moves++; beep(660, .07, "sine", .05); }
+    drag = null;
+    maybeSnap();
+    render();
+  }
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+
+  /* rotate buttons: exact 5-degree steps */
+  function bindHold(id, dYaw, dPitch){
+    var el = $(id), iv = null;
+    el.addEventListener("click", function(){ rotateBy(dYaw, dPitch, true); beep(740, .06, "sine", .05); });
+    el.addEventListener("pointerdown", function(){
+      clearInterval(iv);
+      iv = setInterval(function(){ rotateBy(dYaw, dPitch, true); }, 170);
+    });
+    ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+      el.addEventListener(ev, function(){ clearInterval(iv); });
+    });
+  }
+  bindHold("btnLeft", -5, 0); bindHold("btnRight", 5, 0);
+  bindHold("btnUp", 0, -5);   bindHold("btnDown", 0, 5);
+  document.addEventListener("keydown", function(e){
+    if (e.key === "ArrowLeft") rotateBy(-5, 0, true);
+    else if (e.key === "ArrowRight") rotateBy(5, 0, true);
+    else if (e.key === "ArrowUp") rotateBy(0, -5, true);
+    else if (e.key === "ArrowDown") rotateBy(0, 5, true);
+    else if (e.key === "Enter" || e.key === " ") checkMatch();
+  });
+
+  function confetti(){
+    var colors = ["#22d3ee","#e879f9","#facc15","#4ade80","#fb923c","#f472b6"];
+    for (var i = 0; i < 42; i++){
+      var d = document.createElement("div");
+      d.className = "confetti";
+      d.style.left = (Math.random() * 100) + "vw";
+      d.style.background = colors[i % colors.length];
+      d.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+      d.style.animationDelay = (Math.random() * .5) + "s";
+      document.body.appendChild(d);
+      (function(el){ setTimeout(function(){ el.remove(); }, 3800); })(d);
+    }
+  }
+
+  function checkMatch(){
+    if (won) return;
+    var m = matchPercent(lv, yaw, pitch);
+    if (m < WIN_MATCH){
+      stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
+      beep(220, .2, "sawtooth", .06); beep(185, .25, "sawtooth", .06, .12);
+      toast("Shadow match " + m + "% — keep rotating! You need " + WIN_MATCH + "% 🎯");
+      return;
+    }
+    won = true;
+    var stars = starsFor(m, hintsUsed);
+    progress.stars[lv.level] = Math.max(progress.stars[lv.level] || 0, stars);
+    progress.best[lv.level] = Math.max(progress.best[lv.level] || 0, m);
+    progress.unlocked = Math.max(progress.unlocked, Math.min(lv.level + 1, TOTAL_LEVELS));
+    saveProgress();
+    $("totalStars").textContent = totalStars();
+    beep(784, .16, "triangle", .13); beep(988, .16, "triangle", .13, .14);
+    beep(1319, .3, "triangle", .14, .28);
+    confetti(); render();
+    /* interstitial on level complete, if the Android bridge is present */
+    try { if (window.AndroidAds && window.AndroidAds.maybeInterstitial) window.AndroidAds.maybeInterstitial(); } catch(e){}
+    setTimeout(function(){
+      $("winTitle").textContent = lv.level === TOTAL_LEVELS ? "🏆 Brain Master!" : "🎉 Level " + lv.level + " Complete!";
+      var starEls = $("winStars").children;
+      for (var i = 0; i < 3; i++) starEls[i].className = i < stars ? "on" : "";
+      $("winMsg").textContent =
+        lv.level === TOTAL_LEVELS ? "You finished all " + TOTAL_LEVELS + " levels. Amazing brain!" :
+        m >= 100 ? "💯 Perfect 100% shadow match!" :
+        stars === 3 ? "Near-perfect shadow — brilliant!" :
+        stars === 2 ? "Great shadow matching!" : "Well done! Replay for more stars.";
+      $("winStats").textContent = "Match: " + m + "%  •  Moves: " + moves + "  •  Time: " + elapsed() + "s  •  Hints: " + hintsUsed;
+      $("nextBtn").textContent = lv.level === TOTAL_LEVELS ? "↻ Play Level 1 Again" : "Next Level ▶";
+      $("winOverlay").classList.add("show");
+    }, 650);
+  }
+  $("checkBtn").addEventListener("click", checkMatch);
+  $("restartBtn").addEventListener("click", restart);
+  $("nextBtn").addEventListener("click", function(){
+    beep(880, .1, "triangle", .1);
+    loadLevel(lv.level === TOTAL_LEVELS ? 1 : lv.level + 1);
+  });
+  $("replayBtn").addEventListener("click", function(){ loadLevel(lv.level); });
+
+  /* ---------- hint via rewarded ad bridge ---------- */
+  function grantHint(){
+    pendingHint = false;
+    if (won) return;
+    hintsUsed++;
+    var dy = angleDiff(lv.targetYaw, yaw), dp = lv.targetPitch - pitch;
+    if (Math.abs(dy) <= 5 && Math.abs(dp) <= 5){
+      yaw = lv.targetYaw; pitch = lv.targetPitch;
+      toast("💡 Hint: you are there — press CHECK MATCH ✓");
+    } else {
+      /* rotate halfway toward the target (rounded to button steps) */
+      yaw = normAngle(yaw + Math.round(dy / 2 / 5) * 5);
+      pitch = clamp(pitch + Math.round(dp / 2 / 5) * 5, -70, 70);
+      var dirY = dy > 8 ? "rotate RIGHT ▶" : (dy < -8 ? "rotate LEFT ◀" : "");
+      var dirP = dp > 8 ? "tilt DOWN ▼" : (dp < -8 ? "tilt UP ▲" : "");
+      var dir = [dirY, dirP].filter(Boolean).join(" and ");
+      toast("💡 Hint used — rotated halfway. Now " + (dir || "fine-tune with the buttons") + "!");
+    }
+    beep(1175, .16, "triangle", .12);
+    maybeSnap();
+    render();
+  }
+  window.onRewardEarned = function(){ if (pendingHint) grantHint(); };
+  window.onRewardUnavailable = function(){
+    if (pendingHint){ toast("🎬 Ad unavailable — free hint for you!"); grantHint(); }
+  };
+  $("hintBtn").addEventListener("click", function(){
+    if (won || pendingHint) return;
+    beep(880, .08, "sine", .07);
+    if (window.AndroidAds && typeof window.AndroidAds.showRewarded === "function"){
+      pendingHint = true;
+      var shown;
+      try { shown = window.AndroidAds.showRewarded(); } catch(e){ shown = false; }
+      if (shown === false){ pendingHint = false; grantHint(); } /* no ad ready -> free hint */
+      else toast("🎬 Watch the ad to earn your hint…");
+    } else {
+      grantHint(); /* offline / web version: no ad bridge, hint is free */
+    }
+  });
+
+  /* ---------- level select + sound ---------- */
+  function buildLevelGrid(){
+    var grid = $("levelGrid"); grid.innerHTML = "";
+    for (var n = 1; n <= TOTAL_LEVELS; n++){
+      (function(n){
+        var b = document.createElement("button");
+        var locked = n > progress.unlocked;
+        var st = progress.stars[n] || 0;
+        b.className = "lvlBtn" + (locked ? " locked" : "") + (lv && n === lv.level ? " current" : "");
+        b.innerHTML = locked ? "🔒" : (n + "<small>" + ("★★★".slice(0, st) || "☆☆☆") + "</small>");
+        b.setAttribute("aria-label", locked ? ("Level " + n + " locked") : ("Play level " + n));
+        if (!locked) b.addEventListener("click", function(){ beep(880, .08, "triangle", .09); loadLevel(n); });
+        grid.appendChild(b);
+      })(n);
+    }
+  }
+  function openLevels(){ buildLevelGrid(); $("levelsOverlay").classList.add("show"); }
+  $("levelsBtn").addEventListener("click", openLevels);
+  $("winLevelsBtn").addEventListener("click", function(){
+    $("winOverlay").classList.remove("show"); openLevels();
+  });
+  $("closeLevelsBtn").addEventListener("click", function(){ $("levelsOverlay").classList.remove("show"); });
+  function paintSound(){ $("soundBtn").textContent = progress.sound ? "🔊" : "🔇"; }
+  $("soundBtn").addEventListener("click", function(){
+    progress.sound = !progress.sound; saveProgress(); paintSound();
+    if (progress.sound) beep(880, .1, "triangle", .1);
+  });
+
+  paintSound();
+  loadLevel(clamp(progress.current || 1, 1, Math.max(1, progress.unlocked || 1)));
+  setTimeout(function(){ toast("👆 Drag the shape so its shadow fits the green outline!", 3200); }, 450);
+}
+</script>
+</body>
+</html>

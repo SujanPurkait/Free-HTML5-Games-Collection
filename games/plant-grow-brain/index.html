@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Plant Grow Brain</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;
+ background:
+  radial-gradient(circle at 12% 8%,rgba(255,255,190,.95) 0 34px,rgba(255,240,150,.35) 60px,transparent 110px),
+  radial-gradient(circle at 88% 22%,rgba(255,160,210,.55) 0 26px,transparent 70px),
+  radial-gradient(circle at 6% 46%,rgba(255,150,200,.45) 0 22px,transparent 64px),
+  radial-gradient(circle at 96% 62%,rgba(255,190,120,.4) 0 24px,transparent 70px),
+  linear-gradient(180deg,#37b6ff 0%,#7fd8ff 20%,#b9f0c9 42%,#58b84e 72%,#1e6b3a 100%);}
+#app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 10px 10px;position:relative}
+#app:before,#app:after{content:"";position:absolute;bottom:-30px;width:190px;height:190px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#7ee787,#2e9e4f 55%,#176b35);opacity:.55;pointer-events:none}
+#app:before{left:-90px}#app:after{right:-90px}
+/* top bar */
+#topbar{display:flex;align-items:center;gap:8px;z-index:5}
+#levelPill{border:3px solid #dff4ff;border-radius:999px;padding:5px 16px 6px;font-weight:900;font-size:20px;color:#fff;cursor:pointer;
+ background:linear-gradient(180deg,#6fd3ff,#1d8fe8);box-shadow:0 4px 0 #0d5fa8,0 8px 14px rgba(0,60,110,.35),inset 0 2px 3px #fff9;text-shadow:0 2px 2px #005a9e}
+#starBar{flex:1;text-align:center;border-radius:999px;padding:4px 6px;font-size:21px;letter-spacing:3px;
+ background:linear-gradient(180deg,#173a7d,#0b1e4d);border:2px solid #ffd94d;box-shadow:inset 0 2px 6px #000a,0 4px 10px rgba(0,40,90,.4)}
+#starBar .on{color:#ffd21f;text-shadow:0 0 9px #ffdf5e,0 2px 1px #b8860b}
+#starBar .off{color:#5b6b8c}
+#starBar small{font-size:12px;letter-spacing:0;color:#ffe98a;font-weight:800}
+.roundBtn{width:52px;height:52px;flex:0 0 52px;border-radius:50%;border:3px solid #fff8;cursor:pointer;font-size:24px;color:#fff;
+ display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.28),0 8px 14px rgba(0,50,20,.35),inset 0 3px 5px #fff9}
+.roundBtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+#hintBtn{background:radial-gradient(circle at 32% 28%,#ffe98a,#ffb300 60%,#e07b00)}
+#restartBtn{background:radial-gradient(circle at 32% 28%,#9be7ff,#1d9bf0 60%,#0d63c9)}
+h1{margin:2px 0 0;text-align:center;font-size:clamp(30px,9vw,44px);font-weight:900;letter-spacing:.5px;line-height:1.05;z-index:5;
+ filter:drop-shadow(0 3px 0 rgba(10,80,30,.55)) drop-shadow(0 6px 8px rgba(0,60,20,.35))}
+h1 .g{color:#57e02e;-webkit-text-stroke:2px #fff;text-shadow:0 3px 0 #1e7d1e}
+h1 .o{color:#ffb300;-webkit-text-stroke:2px #fff;text-shadow:0 3px 0 #c46a00}
+h1 .p{color:#ff5fa2;-webkit-text-stroke:2px #fff;text-shadow:0 3px 0 #c2185b}
+#infoRow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:5px;z-index:5;flex-wrap:wrap}
+.pill{background:linear-gradient(180deg,#14532dcc,#0b3d20dd);border:2px solid #a7f3c9;border-radius:999px;
+ padding:3px 13px;font-weight:800;font-size:14px;box-shadow:inset 0 1px 3px #fff6,0 3px 7px rgba(0,50,20,.4)}
+#nextPill b.sun{color:#ffd21f}#nextPill b.water{color:#6fd3ff}
+#helpBtn{cursor:pointer;color:#fff;font-family:inherit}
+/* stage */
+#stage{flex:1;position:relative;min-height:0;z-index:3}
+#flower,#pot{position:absolute;width:104px;text-align:center;transform:translateX(-50%);z-index:6;pointer-events:none;
+ filter:drop-shadow(0 6px 8px rgba(60,0,40,.35))}
+#flower{top:0}
+#flower .bloom{font-size:62px;line-height:1;display:block;animation:bob 2.2s ease-in-out infinite}
+#flower .stem{width:9px;height:20px;margin:-6px auto 0;border-radius:6px;background:linear-gradient(90deg,#1e7d32,#57e02e,#1e7d32)}
+#pot{bottom:0}
+#pot .sprout{font-size:40px;line-height:1;display:block;animation:bob 2.6s ease-in-out infinite}
+#pot .potBody{width:78px;height:40px;margin:-4px auto 0;background:linear-gradient(180deg,#e88a4d,#b5501e);
+ clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);border-radius:8px;box-shadow:inset 0 6px 0 #8a3a12}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+#board{position:absolute;left:50%;transform:translateX(-50%);display:grid;gap:5px;padding:9px;border-radius:20px;
+ background:linear-gradient(160deg,#8a5a2b,#6b421c 60%,#54320f);
+ box-shadow:0 12px 26px rgba(40,25,0,.5),inset 0 3px 6px #ffdf9e88,inset 0 -6px 12px #0007}
+.tile{position:relative;border:none;padding:0;border-radius:22%;cursor:pointer;overflow:hidden;
+ box-shadow:inset 0 3px 5px #ffffff90,inset 0 -5px 8px rgba(60,40,0,.35),0 3px 5px rgba(40,30,0,.35)}
+.tile.grass{background:linear-gradient(145deg,#a8e063,#56ab2f)}
+.tile.sand{background:linear-gradient(145deg,#f6dd9a,#e0b96a)}
+.tile:active{filter:brightness(1.08)}
+.tile .disc{position:absolute;inset:7%;border-radius:50%;transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
+.tile.sun .disc{background:radial-gradient(circle at 34% 28%,#fff3a6,#ffd21f 45%,#ff9d00 78%,#e07b00);
+ box-shadow:inset 0 3px 6px #fff,inset 0 -6px 10px #b85c00aa,0 4px 7px rgba(90,50,0,.45)}
+.tile.water .disc{background:radial-gradient(circle at 34% 28%,#c9f2ff,#35b6ff 48%,#0d7fe0 80%,#085aa8);
+ box-shadow:inset 0 3px 6px #fff,inset 0 -6px 10px #064a8aaa,0 4px 7px rgba(0,50,110,.45)}
+.tile svg.chan{position:absolute;inset:0;width:100%;height:100%;transition:transform .28s cubic-bezier(.34,1.4,.64,1);z-index:2}
+.tile svg.chan .tube{fill:none;stroke:#1e6b2e;stroke-width:17;stroke-linecap:round;opacity:.92}
+.tile svg.chan .core{fill:none;stroke:#9be15d;stroke-width:7;stroke-linecap:round;stroke-dasharray:3 9;opacity:.95}
+.tile svg.chan .arrow{fill:#14532d;stroke:#d9ffb0;stroke-width:1.6}
+.tile .icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;pointer-events:none;
+ font-size:calc(var(--ts,56px)*.52);line-height:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.tile.lit{box-shadow:0 0 0 3px #b6ff5e,0 0 18px 5px #7ee787cc,inset 0 3px 5px #fff}
+.tile.lit svg.chan .tube{stroke:#22c55e}
+.tile.lit svg.chan .core{stroke:#eaffb0;stroke-dasharray:8 6;animation:flow .7s linear infinite}
+.tile.lit .icon{animation:pop .35s ease}
+@keyframes flow{to{stroke-dashoffset:-14}}
+@keyframes pop{40%{transform:scale(1.22)}}
+.tile.flash{animation:flash .8s ease}
+@keyframes flash{0%,100%{}30%{box-shadow:0 0 0 4px #fff,0 0 26px 10px #ffd21f}}
+.tile.pulseType{animation:pulseT .45s ease 2}
+@keyframes pulseT{50%{transform:scale(1.09);filter:brightness(1.25)}}
+.tile.blocked{cursor:default;display:flex;align-items:center;justify-content:center}
+.tile.rock{background:linear-gradient(145deg,#b9c4ce,#77828e)}
+.tile.rock .icon{font-size:calc(var(--ts,56px)*.66)}
+.tile.barrier{background:repeating-linear-gradient(180deg,#c98a4b 0 30%,#a96f35 30% 36%,#bd7f40 36% 66%,#96602c 66% 72%,#c98a4b 72% 100%);
+ box-shadow:inset 0 3px 5px #ffe0b090,inset 0 -5px 8px rgba(60,30,0,.5),0 3px 5px rgba(40,30,0,.4)}
+.tile.barrier:before,.tile.barrier:after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;top:16%;
+ background:radial-gradient(circle at 35% 30%,#eee,#666);box-shadow:0 42px 0 #888}
+.tile.barrier:before{left:12%}.tile.barrier:after{right:12%}
+/* bottom */
+#status{min-height:22px;text-align:center;font-weight:800;font-size:15px;z-index:5;text-shadow:0 2px 3px rgba(0,60,20,.6)}
+#bottom{display:flex;align-items:center;gap:8px;z-index:5}
+.bigBtn{width:86px;flex:0 0 86px;text-align:center;background:none;border:none;cursor:pointer;color:#fff;font-family:inherit;padding:0}
+.bigBtn .orb{width:74px;height:74px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;
+ border:4px solid #ffffffcc;box-shadow:0 6px 0 rgba(0,0,0,.3),0 12px 20px rgba(0,50,20,.4),inset 0 5px 8px #fffb}
+.bigBtn:active .orb{transform:translateY(4px)}
+#sunBtn .orb{background:radial-gradient(circle at 34% 28%,#fff3a6,#ffd21f 48%,#ff9d00 82%)}
+#waterBtn .orb{background:radial-gradient(circle at 34% 28%,#c9f2ff,#35b6ff 48%,#0d63c9 85%)}
+.bigBtn span{display:inline-block;margin-top:4px;background:linear-gradient(180deg,#1d6fb8,#0d4a86);border:2px solid #bfe8ff;
+ border-radius:999px;padding:2px 20px;font-weight:900;font-size:16px}
+#banner{flex:1;text-align:center;background:linear-gradient(180deg,#0b3d5c,#072a44);border:3px solid #ffd94d;border-radius:18px;
+ padding:10px 6px;font-weight:900;font-size:clamp(15px,4.4vw,19px);line-height:1.25;box-shadow:inset 0 2px 6px #fff5,0 6px 14px rgba(0,40,20,.45)}
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(6,40,24,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:18px}
+.overlay.show{display:flex}
+.card{background:linear-gradient(170deg,#fffbe8,#d9f7c4);color:#14532d;border-radius:26px;border:4px solid #57b02e;
+ max-width:400px;width:100%;padding:22px 20px;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,.5);max-height:88dvh;overflow:auto}
+.card h2{margin:0 0 8px;font-size:28px;color:#1e7d32}
+.card p{font-weight:700;line-height:1.5}
+#winStars{font-size:52px;letter-spacing:8px;color:#cbd5c0}
+#winStars .on{color:#ffb300;text-shadow:0 0 16px #ffd21f,0 3px 2px #b8860b;display:inline-block;animation:pop .5s ease}
+.btn{display:block;width:100%;margin:10px 0 0;border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:19px;color:#fff;
+ padding:13px;border-radius:999px;background:linear-gradient(180deg,#7ee02e,#2e9e1e);box-shadow:0 5px 0 #176b12,inset 0 2px 4px #fff9}
+.btn.alt{background:linear-gradient(180deg,#4fc3ff,#0d7fe0);box-shadow:0 5px 0 #085aa8,inset 0 2px 4px #fff9}
+.btn:active{transform:translateY(3px)}
+#levelGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.lvlBtn{border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:20px;color:#fff;border-radius:16px;padding:10px 2px 7px;
+ background:linear-gradient(180deg,#ffb300,#e07b00);box-shadow:0 4px 0 #9c5200,inset 0 2px 4px #fff9}
+.lvlBtn small{display:block;font-size:12px;color:#fff3a6;letter-spacing:2px}
+.lvlBtn.locked{background:linear-gradient(180deg,#9aa7b1,#64707c);box-shadow:0 4px 0 #424c56;cursor:default}
+.lvlBtn.current{outline:3px solid #1e7d32}
+.petal{position:fixed;top:-24px;font-size:22px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(108dvh) rotate(560deg);opacity:.15}}
+@media (max-height:640px){h1{font-size:28px}.bigBtn .orb{width:58px;height:58px;font-size:32px}#flower .bloom{font-size:46px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <button id="levelPill" aria-label="Choose level">🌱 Level 1</button>
+    <div id="starBar"><span id="stars3"></span> <small id="totalStars"></small></div>
+    <button class="roundBtn" id="hintBtn" aria-label="Hint">💡</button>
+    <button class="roundBtn" id="restartBtn" aria-label="Restart level">↻</button>
+  </div>
+  <h1><span class="g">Plant</span> <span class="o">Grow</span> <span class="p">Brain</span></h1>
+  <div id="infoRow">
+    <div class="pill" id="movesPill">Moves 0 • Par 0</div>
+    <div class="pill" id="nextPill">Vine needs: <b class="sun">☀ Sun</b></div>
+    <button class="pill" id="helpBtn">❓ How to play</button>
+  </div>
+  <div id="stage">
+    <div id="flower"><span class="bloom">🌸</span><div class="stem"></div></div>
+    <div id="board"></div>
+    <div id="pot"><span class="sprout">🌱</span><div class="potBody"></div></div>
+  </div>
+  <div id="status"></div>
+  <div id="bottom">
+    <button class="bigBtn" id="sunBtn"><div class="orb">☀️</div><span>Sun</span></button>
+    <div id="banner">Rotate Sun &amp; Water<br>to grow the vine!</div>
+    <button class="bigBtn" id="waterBtn"><div class="orb">💧</div><span>Water</span></button>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay"><div class="card">
+  <h2 id="winTitle">🎉 Level Complete!</h2>
+  <div id="winStars"><span>★</span><span>★</span><span>★</span></div>
+  <p id="winMsg"></p><p id="winStats"></p>
+  <button class="btn" id="nextBtn">Next Level ▶</button>
+  <button class="btn alt" id="replayBtn">↻ Replay</button>
+  <button class="btn alt" id="winLevelsBtn">🌱 All Levels</button>
+</div></div>
+
+<div class="overlay" id="levelOverlay"><div class="card">
+  <h2>🌱 Choose a Level</h2>
+  <p id="levelSummary"></p>
+  <div id="levelGrid"></div>
+  <button class="btn alt" id="soundBtn">🔊 Sound: On</button>
+  <button class="btn" id="closeLevelsBtn">Close</button>
+</div></div>
+
+<div class="overlay" id="helpOverlay"><div class="card">
+  <h2>🌻 How to Play</h2>
+  <p>👆 Tap a Sun or Water tile to rotate its green channel.</p>
+  <p>🌱 The vine grows from the pot at the bottom, through connected channels, up to the pink flower.</p>
+  <p>☀️➜💧➜☀️ The vine needs <b>Sun, then Water, then Sun…</b> taking turns. Two Suns or two Waters in a row will stop it!</p>
+  <p>🪨 Rocks and wooden barriers block the way. Watch the glowing vine and the “Vine needs” sign.</p>
+  <p>⭐ Finish in few moves to earn 3 stars. Stuck? Tap 💡 Hint.</p>
+  <button class="btn" id="closeHelpBtn">▶ Start Growing!</button>
+</div></div>
+
+<script>
+"use strict";
+/* Plant Grow Brain — offline single-file game. Glossy 3D-look (CSS), English. */
+var LEVELS=[{"c":5,"r":6,"entry":3,"exit":1,"par":15,"path":[[3,5],[3,4],[3,3],[3,2],[2,2],[2,3],[1,3],[1,2],[1,1],[1,0]],"cells":["W-2x","W-30","SL1x","S-0x","S-2x","W-1x","S-00","R","S-1x","W-1x","R","W-20","SL01","WL02","W-3x","S-2x","SL30","WL03","S-00","W-1x","S-3x","B","SL1x","W-10","WL3x","SL2x","SL1x","SL3x","S-20","S-3x"]},{"c":5,"r":6,"entry":3,"exit":3,"par":9,"path":[[3,5],[3,4],[3,3],[3,2],[2,2],[2,1],[3,1],[3,0]],"cells":["W-0x","W-1x","S-1x","S-00","SL0x","WL1x","WL1x","SL31","WL23","SL2x","WL3x","SL3x","WL20","SL22","SL1x","S-3x","R","W-1x","W-20","S-1x","WL2x","SL0x","SL2x","S-00","R","SL3x","B","WL0x","W-20","SL3x"]},{"c":5,"r":6,"entry":1,"exit":1,"par":13,"path":[[1,5],[1,4],[1,3],[0,3],[0,2],[1,2],[1,1],[1,0]],"cells":["WL3x","W-20","W-3x","R","S-1x","S-3x","S-10","W-0x","WL0x","B","SL01","WL13","W-2x","WL1x","WL0x","WL20","SL32","W-1x","W-1x","W-2x","WL0x","W-00","R","W-1x","W-3x","W-1x","S-00","SL2x","SL3x","W-2x"]},{"c":5,"r":6,"entry":1,"exit":2,"par":17,"path":[[1,5],[1,4],[0,4],[0,3],[0,2],[1,2],[1,3],[2,3],[2,2],[2,1],[2,0]],"cells":["S-1x","S-2x","W-20","WL2x","W-0x","W-0x","W-2x","S-10","B","R","WL11","SL02","W-20","SL3x","S-0x","S-20","WL20","SL33","R","S-0x","WL30","SL32","S-2x","S-3x","W-2x","S-3x","W-00","WL1x","SL2x","W-1x"]},{"c":5,"r":6,"entry":2,"exit":3,"par":12,"path":[[2,5],[2,4],[2,3],[2,2],[1,2],[1,1],[2,1],[2,0],[3,0]],"cells":["W-3x","R","WL31","SL33","W-0x","B","WL31","SL03","W-1x","R","S-2x","SL00","WL12","W-3x","SL1x","S-0x","SL3x","S-30","W-2x","WL0x","S-3x","S-0x","W-30","W-3x","W-3x","S-3x","WL3x","S-20","SL1x","S-3x"]},{"c":5,"r":6,"entry":3,"exit":3,"par":22,"path":[[3,5],[2,5],[2,4],[2,3],[3,3],[3,2],[3,1],[4,1],[4,0],[3,0]],"cells":["SL0x","B","SL1x","SL10","WL32","WL3x","S-2x","W-2x","WL21","SL03","SL2x","WL3x","S-2x","S-10","S-3x","WL2x","S-3x","SL31","WL33","W-0x","W-1x","S-2x","W-00","R","R","WL1x","WL0x","SL20","WL32","W-1x"]},{"c":5,"r":7,"entry":4,"exit":3,"par":13,"path":[[4,6],[3,6],[3,5],[2,5],[2,4],[2,3],[2,2],[2,1],[2,0],[3,0]],"cells":["S-2x","S-0x","SL01","WL13","S-1x","S-1x","R","W-30","W-3x","WL1x","W-3x","W-3x","S-30","R","WL3x","S-3x","S-0x","W-20","S-2x","S-3x","W-2x","W-3x","S-00","WL2x","S-2x","S-1x","S-3x","WL00","SL32","B","WL1x","B","S-0x","WL20","SL12"]},{"c":5,"r":7,"entry":4,"exit":1,"par":23,"path":[[4,6],[4,5],[3,5],[2,5],[2,4],[2,3],[2,2],[2,1],[2,0],[1,0]],"cells":["W-3x","SL30","WL32","WL2x","W-1x","S-3x","W-2x","S-10","W-1x","WL1x","WL2x","S-2x","W-10","R","S-0x","WL3x","WL3x","S-20","W-1x","S-2x","B","SL3x","W-10","WL0x","R","W-1x","S-2x","SL10","W-21","SL02","B","WL0x","SL1x","SL2x","W-00"]},{"c":5,"r":7,"entry":2,"exit":2,"par":12,"path":[[2,6],[2,5],[2,4],[2,3],[2,2],[3,2],[3,1],[4,1],[4,0],[3,0],[2,0]],"cells":["S-3x","WL1x","SL20","W-01","SL12","SL2x","SL0x","S-1x","SL11","WL13","SL2x","W-2x","SL01","WL13","WL1x","S-2x","R","W-30","B","SL1x","W-2x","W-0x","S-00","W-3x","S-3x","S-1x","S-1x","W-30","B","SL2x","SL2x","SL2x","S-30","R","WL3x"]},{"c":5,"r":7,"entry":4,"exit":2,"par":17,"path":[[4,6],[4,5],[4,4],[4,3],[3,3],[3,2],[4,2],[4,1],[4,0],[3,0],[3,1],[2,1],[2,0]],"cells":["B","WL2x","W-20","SL01","WL12","WL3x","R","SL20","WL33","S-20","W-0x","WL2x","WL1x","SL11","WL23","S-2x","WL3x","B","WL20","SL02","R","WL2x","W-0x","WL0x","W-20","SL1x","WL2x","W-0x","S-0x","S-00","WL3x","SL2x","SL1x","WL3x","W-20"]},{"c":5,"r":7,"entry":1,"exit":4,"par":22,"path":[[1,6],[1,5],[2,5],[3,5],[3,6],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[4,0]],"cells":["WL3x","B","S-1x","S-1x","W-20","SL3x","W-0x","B","WL2x","S-10","S-1x","WL3x","S-0x","WL1x","W-20","S-2x","WL1x","SL0x","W-2x","S-20","S-1x","R","SL3x","WL0x","W-10","R","WL31","S-31","WL32","S-00","W-2x","S-20","S-0x","SL00","WL23"]},{"c":5,"r":7,"entry":3,"exit":0,"par":15,"path":[[3,6],[3,5],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,0],[0,0]],"cells":["SL00","WL02","W-2x","B","S-2x","S-0x","SL30","W-11","S-21","WL32","W-3x","WL3x","S-3x","WL3x","S-00","SL3x","SL1x","WL1x","SL2x","W-20","WL2x","S-0x","R","SL3x","S-10","R","S-3x","SL1x","SL01","WL33","SL3x","W-2x","B","W-00","W-3x"]},{"c":5,"r":7,"entry":3,"exit":3,"par":14,"path":[[3,6],[2,6],[1,6],[0,6],[0,5],[1,5],[1,4],[1,3],[1,2],[1,1],[1,0],[2,0],[3,0]],"cells":["W-1x","SL31","W-01","SL33","R","SL2x","W-30","R","B","B","W-0x","S-20","W-3x","W-3x","W-0x","S-2x","W-30","S-1x","S-1x","WL1x","SL2x","S-00","W-3x","WL0x","WL3x","SL31","WL33","S-3x","W-2x","WL0x","WL20","S-01","W-01","SL12","SL1x"]},{"c":5,"r":7,"entry":1,"exit":1,"par":26,"path":[[1,6],[2,6],[3,6],[3,5],[3,4],[3,3],[3,2],[3,1],[2,1],[2,2],[2,3],[1,3],[1,2],[1,1],[1,0]],"cells":["WL1x","W-10","S-1x","S-2x","W-2x","R","S-00","WL21","SL02","B","S-2x","W-00","S-10","W-30","S-1x","W-3x","SL20","WL33","S-00","WL0x","S-3x","W-1x","B","W-10","SL1x","WL3x","WL1x","R","S-10","S-0x","WL1x","WL21","S-11","WL03","S-1x"]},{"c":6,"r":8,"entry":3,"exit":1,"par":27,"path":[[3,7],[4,7],[5,7],[5,6],[4,6],[4,5],[3,5],[3,4],[2,4],[2,3],[2,2],[2,1],[1,1],[1,0]],"cells":["SL0x","W-10","S-1x","SL1x","B","W-0x","W-3x","SL30","WL12","W-1x","SL1x","W-1x","S-3x","W-3x","S-20","WL1x","R","W-1x","WL2x","SL3x","W-30","S-3x","B","S-0x","B","WL3x","SL10","WL02","R","S-2x","W-2x","WL2x","W-3x","SL30","WL32","SL0x","S-2x","WL0x","R","W-0x","SL20","WL32","S-1x","W-2x","SL2x","SL21","W-31","SL33"]},{"c":6,"r":8,"entry":2,"exit":5,"par":17,"path":[[2,7],[2,6],[2,5],[3,5],[3,4],[3,3],[3,2],[3,1],[3,0],[4,0],[4,1],[5,1],[5,0]],"cells":["SL3x","WL2x","WL1x","WL31","SL12","W-30","S-1x","S-2x","R","S-10","WL30","SL13","WL2x","R","B","W-20","R","W-2x","S-2x","B","SL3x","S-00","S-2x","S-3x","SL2x","S-0x","W-0x","W-00","SL2x","B","S-3x","W-1x","WL11","SL13","WL1x","SL0x","SL1x","WL1x","S-00","WL1x","WL2x","W-2x","W-2x","W-2x","W-10","S-2x","WL3x","S-1x"]},{"c":6,"r":8,"entry":3,"exit":5,"par":20,"path":[[3,7],[3,6],[3,5],[3,4],[3,3],[3,2],[3,1],[3,0],[4,0],[4,1],[4,2],[5,2],[5,1],[5,0]],"cells":["W-1x","S-3x","B","WL21","SL12","W-20","SL2x","W-3x","SL0x","S-00","W-00","S-10","R","S-1x","WL2x","W-00","SL10","WL23","WL2x","S-0x","B","S-10","W-3x","WL3x","S-1x","R","R","W-20","SL0x","WL3x","S-3x","W-1x","W-2x","S-00","SL0x","SL3x","WL2x","SL3x","WL0x","W-20","WL3x","B","SL1x","WL1x","S-3x","S-00","W-0x","WL3x"]},{"c":6,"r":8,"entry":0,"exit":3,"par":22,"path":[[0,7],[0,6],[1,6],[2,6],[3,6],[3,7],[4,7],[5,7],[5,6],[5,5],[5,4],[5,3],[4,3],[3,3],[3,2],[3,1],[3,0]],"cells":["WL2x","S-3x","W-0x","W-00","W-1x","S-0x","SL2x","R","SL1x","S-00","WL1x","WL1x","B","W-0x","W-3x","W-00","B","R","SL2x","SL3x","S-1x","SL10","W-11","SL02","SL0x","WL2x","W-1x","SL0x","B","W-30","R","W-0x","W-2x","SL1x","WL0x","S-00","SL21","W-11","S-31","WL12","WL1x","W-20","W-10","S-2x","SL2x","SL20","W-01","SL13"]},{"c":6,"r":8,"entry":5,"exit":0,"par":18,"path":[[5,7],[5,6],[4,6],[4,7],[3,7],[3,6],[3,5],[3,4],[2,4],[2,3],[2,2],[2,1],[2,0],[1,0],[0,0]],"cells":["SL30","W-21","SL32","SL0x","W-3x","W-3x","W-2x","B","W-20","W-3x","S-1x","WL0x","B","WL1x","S-30","W-3x","WL0x","SL3x","S-2x","SL1x","W-30","W-0x","R","S-2x","SL3x","S-0x","SL00","WL22","W-3x","SL0x","SL1x","WL0x","SL1x","S-00","WL1x","B","R","R","SL0x","W-20","SL01","WL32","S-3x","S-2x","S-2x","SL30","WL33","S-00"]},{"c":6,"r":8,"entry":0,"exit":5,"par":29,"path":[[0,7],[0,6],[0,5],[0,4],[0,3],[0,2],[1,2],[1,1],[1,0],[2,0],[3,0],[3,1],[4,1],[4,0],[5,0]],"cells":["SL2x","WL01","S-21","WL02","SL01","WL23","W-2x","S-30","S-2x","SL20","WL03","SL2x","SL21","WL13","S-3x","W-0x","SL1x","SL0x","W-20","WL0x","WL3x","B","S-2x","W-1x","S-30","SL2x","WL1x","B","S-0x","W-1x","W-10","WL3x","WL3x","R","R","R","S-30","SL1x","W-0x","WL1x","S-2x","SL0x","W-10","SL0x","WL3x","SL3x","W-3x","B"]},{"c":6,"r":8,"entry":4,"exit":1,"par":27,"path":[[4,7],[4,6],[5,6],[5,5],[5,4],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[2,1],[2,2],[2,3],[1,3],[1,2],[1,1],[1,0]],"cells":["SL2x","S-00","WL11","S-01","W-01","SL22","W-2x","W-10","S-10","S-3x","WL0x","W-10","SL1x","S-30","W-00","SL0x","R","S-00","B","WL20","SL13","WL3x","WL0x","W-20","WL3x","R","B","R","SL2x","S-10","SL1x","WL0x","SL3x","SL0x","B","W-10","WL0x","W-3x","WL2x","WL0x","WL11","SL13","WL0x","WL0x","W-0x","W-0x","S-30","SL1x"]},{"c":6,"r":8,"entry":1,"exit":4,"par":23,"path":[[1,7],[2,7],[2,6],[1,6],[0,6],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[2,1],[2,2],[3,2],[4,2],[4,1],[4,0]],"cells":["WL21","S-01","WL22","R","W-00","W-1x","S-20","B","S-30","S-1x","S-00","W-3x","W-10","W-3x","WL00","S-21","WL13","W-2x","S-30","R","WL0x","S-2x","R","W-3x","W-00","S-0x","SL2x","W-1x","WL1x","SL2x","S-30","W-2x","S-0x","W-2x","W-1x","B","WL00","S-21","WL22","SL3x","WL1x","WL3x","B","WL01","SL13","SL0x","S-0x","SL3x"]},{"c":6,"r":8,"entry":3,"exit":4,"par":20,"path":[[3,7],[3,6],[2,6],[2,5],[2,4],[2,3],[1,3],[1,2],[0,2],[0,1],[1,1],[1,0],[2,0],[2,1],[3,1],[3,0],[4,0]],"cells":["WL2x","WL11","SL12","WL01","SL13","W-3x","WL01","SL03","WL00","SL23","WL0x","W-3x","SL00","WL22","B","S-0x","R","WL1x","WL2x","SL30","WL32","R","SL1x","SL3x","S-3x","S-1x","S-30","S-1x","S-3x","W-3x","WL0x","S-1x","W-30","B","WL3x","WL0x","SL1x","B","SL00","WL02","SL0x","SL0x","W-1x","W-0x","R","S-10","S-0x","S-2x"]},{"c":6,"r":8,"entry":1,"exit":5,"par":27,"path":[[1,7],[1,6],[1,5],[2,5],[2,4],[2,3],[1,3],[1,2],[2,2],[3,2],[3,1],[3,0],[4,0],[4,1],[4,2],[5,2],[5,1],[5,0]],"cells":["WL0x","S-3x","B","SL01","WL12","S-10","R","B","S-2x","W-20","S-30","W-20","SL3x","SL31","W-01","SL33","WL20","SL13","W-0x","WL30","SL12","W-0x","S-3x","S-1x","W-0x","W-3x","W-20","WL3x","R","SL0x","SL1x","WL01","SL13","S-1x","SL0x","W-0x","SL1x","S-30","SL1x","WL2x","W-2x","R","SL3x","W-20","W-2x","B","S-3x","WL2x"]}];
+var TOTAL=LEVELS.length;
+var DIRS=[[0,-1],[1,0],[0,1],[-1,0]]; /* 0 up 1 right 2 down 3 left */
+var OPP=[2,3,0,1];
+var SAVE_KEY="plantGrowBrainProgressV1";
+var progress={unlocked:1,stars:{},sound:true,seenHelp:false};
+try{var saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(saved)progress=Object.assign(progress,saved);}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(progress));}catch(e){}}
+function $(id){return document.getElementById(id);}
+var level=1,tiles=[],moves=0,hintsUsed=0,won=false,pendingHint=false,litSet={},needType="S",audioCtx=null;
+
+function beep(f,dur,type,vol,delay){
+  if(!progress.sound)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    var t=audioCtx.currentTime+(delay||0),o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"sine";o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
+}
+function openings(shape,rot){
+  var base=shape==="-"?[0,2]:[0,1];
+  return base.map(function(d){return (d+rot)%4;});
+}
+function chanSVG(shape){
+  var pts=shape==="-"?"50,2 50,50 50,98":"50,2 50,50 98,50";
+  var arrows=shape==="-"
+    ?'<polygon class="arrow" points="50,0 41,15 59,15"/><polygon class="arrow" points="50,100 41,85 59,85"/>'
+    :'<polygon class="arrow" points="50,0 41,15 59,15"/><polygon class="arrow" points="100,50 85,41 85,59"/>';
+  return '<svg class="chan" viewBox="0 0 100 100"><polyline class="tube" points="'+pts+'"/><polyline class="core" points="'+pts+'"/>'+arrows+'</svg>';
+}
+function loadLevel(n){
+  level=n;var L=LEVELS[n-1];moves=0;hintsUsed=0;won=false;pendingHint=false;tiles=[];
+  $("winOverlay").classList.remove("show");$("levelOverlay").classList.remove("show");
+  var board=$("board");board.innerHTML="";
+  board.style.gridTemplateColumns="repeat("+L.c+",1fr)";
+  board.style.gridTemplateRows="repeat("+L.r+",1fr)";
+  L.cells.forEach(function(code,i){
+    var x=i%L.c,y=Math.floor(i/L.c);
+    var el=document.createElement("button");
+    el.className="tile "+(((x+y)%2===0)?"grass":"sand");
+    var t={x:x,y:y,el:el,code:code};
+    if(code==="R"||code==="B"){
+      el.className+=" blocked "+(code==="R"?"rock":"barrier");
+      el.innerHTML=code==="R"?'<span class="icon">🪨</span>':"";
+      el.setAttribute("aria-label",code==="R"?"Rock, blocked":"Wooden barrier, blocked");
+      t.blocked=true;
+    }else{
+      t.type=code[0];t.shape=code[1];t.rot=+code[2];t.sol=code[3]==="x"?-1:+code[3];t.deg=t.rot*90;
+      el.classList.add(t.type==="S"?"sun":"water");
+      el.innerHTML='<div class="disc"></div>'+chanSVG(t.shape)+
+        '<span class="icon">'+(t.type==="S"?"☀️":"💧")+"</span>";
+      el.querySelector("svg.chan").style.transform="rotate("+t.deg+"deg)";
+      el.querySelector(".disc").style.transform="rotate("+t.deg+"deg)";
+      el.setAttribute("aria-label",(t.type==="S"?"Sun":"Water")+" tile, tap to rotate");
+      (function(t){el.addEventListener("click",function(){tapTile(t);});})(t);
+    }
+    tiles.push(t);board.appendChild(el);
+  });
+  $("levelPill").textContent="🌱 Level "+n;
+  fit();updateVine(true);
+  setStatus("Tap tiles to turn the channels. Grow the vine to the flower! 🌸");
+}
+function tileAt(x,y){var L=LEVELS[level-1];if(x<0||y<0||x>=L.c||y>=L.r)return null;return tiles[y*L.c+x];}
+/* Grow the vine from the pot. Returns {lit:[tiles],won:bool,why,nextType} */
+function growVine(){
+  var L=LEVELS[level-1],x=L.entry,y=L.r-1,cameFrom=2,prevType=null,lit=[],seen={};
+  while(true){
+    var key=x+","+y;
+    if(seen[key])return{lit:lit,won:false,why:"loop",nextType:prevType==="S"?"W":"S"};
+    seen[key]=1;
+    var t=tileAt(x,y);
+    if(!t||t.blocked)return{lit:lit,won:false,why:"blocked",nextType:prevType==="S"?"W":"S"};
+    var ops=openings(t.shape,t.rot);
+    if(ops.indexOf(cameFrom)<0)return{lit:lit,won:false,why:"closed",nextType:prevType? (prevType==="S"?"W":"S") : t.type,stopTile:t};
+    if(prevType!==null&&t.type===prevType)return{lit:lit,won:false,why:"same",nextType:prevType==="S"?"W":"S",stopTile:t};
+    lit.push(t);prevType=t.type;
+    var exit=ops[0]===cameFrom?ops[1]:ops[0];
+    if(exit===0&&y===0)return{lit:lit,won:true,why:"flower",nextType:null};
+    var nx=x+DIRS[exit][0],ny=y+DIRS[exit][1];
+    if(nx<0||ny<0||nx>=L.c||ny>=L.r)return{lit:lit,won:false,why:"edge",nextType:prevType==="S"?"W":"S"};
+    cameFrom=OPP[exit];x=nx;y=ny;
+  }
+}
+function updateVine(silent){
+  var res=growVine();litSet={};
+  tiles.forEach(function(t){if(t.el)t.el.classList.remove("lit");});
+  res.lit.forEach(function(t,i){litSet[t.x+","+t.y]=i;t.el.classList.add("lit");});
+  needType=res.nextType||"S";
+  var L=LEVELS[level-1];
+  $("movesPill").textContent="Moves "+moves+" • Par "+L.par;
+  $("nextPill").innerHTML=res.won?"🌸 Flower reached!":
+    'Vine needs: <b class="'+(needType==="S"?"sun":"water")+'">'+(needType==="S"?"☀ Sun":"💧 Water")+"</b>";
+  /* header stars: best stars for this level */
+  var best=progress.stars[level]||0,sh="";
+  for(var i=0;i<3;i++)sh+='<span class="'+(i<best?"on":"off")+'">★</span>';
+  $("stars3").innerHTML=sh;
+  var tot=0;for(var k in progress.stars)tot+=progress.stars[k];
+  $("totalStars").textContent="("+tot+"/"+(TOTAL*3)+")";
+  if(res.won&&!won)onWin();
+  return res;
+}
+function setStatus(s){$("status").textContent=s;}
+function tapTile(t){
+  if(won||pendingHint)return;
+  t.rot=(t.rot+1)%4;t.deg+=90;moves++;
+  t.el.querySelector("svg.chan").style.transform="rotate("+t.deg+"deg)";
+  t.el.querySelector(".disc").style.transform="rotate("+t.deg+"deg)";
+  beep(t.type==="S"?740:520,.09,"triangle",.09);
+  var before=Object.keys(litSet).length;
+  var res=updateVine();
+  if(!res.won){
+    if(res.lit.length>before){beep(980,.12,"sine",.1,.05);setStatus("🌿 The vine is growing! Next it needs "+(needType==="S"?"☀ Sun":"💧 Water")+".");}
+    else if(res.why==="same")setStatus("⚠️ Two "+(res.stopTile.type==="S"?"Suns":"Waters")+" in a row — the vine needs "+(needType==="S"?"☀ Sun":"💧 Water")+" next!");
+    else if(res.why==="blocked")setStatus("🪨 Blocked! Turn the vine away from rocks and barriers.");
+    else setStatus("Tap tiles to connect the channel — vine needs "+(needType==="S"?"☀ Sun":"💧 Water")+" next.");
+  }
+}
+function starsFor(){
+  var par=LEVELS[level-1].par;
+  if(moves<=par+4)return 3;
+  if(moves<=Math.round(par*1.7)+6)return 2;
+  return 1;
+}
+function confetti(){
+  var em=["🌸","🌼","🍃","✨","🌺"];
+  for(var i=0;i<34;i++){
+    var s=document.createElement("span");s.className="petal";s.textContent=em[i%em.length];
+    s.style.left=(Math.random()*96)+"vw";s.style.animationDuration=(1.6+Math.random()*1.8)+"s";
+    s.style.animationDelay=(Math.random()*.5)+"s";document.body.appendChild(s);
+    (function(s){setTimeout(function(){s.remove();},4200);})(s);
+  }
+}
+function onWin(){
+  won=true;
+  var stars=starsFor();
+  progress.stars[level]=Math.max(progress.stars[level]||0,stars);
+  progress.unlocked=Math.max(progress.unlocked,Math.min(level+1,TOTAL));
+  save();updateVineStarsOnly();
+  setStatus("🌸 The vine reached the flower!");
+  beep(784,.16,"triangle",.13);beep(988,.16,"triangle",.13,.14);beep(1319,.32,"triangle",.14,.28);
+  confetti();
+  try{if(window.AndroidAds&&window.AndroidAds.maybeInterstitial)window.AndroidAds.maybeInterstitial();}catch(e){}
+  setTimeout(function(){
+    $("winTitle").textContent=level===TOTAL?"🏆 Garden Brain Master!":"🎉 Level "+level+" Complete!";
+    var els=$("winStars").children;
+    for(var i=0;i<3;i++)els[i].className=i<stars?"on":"";
+    $("winMsg").textContent=level===TOTAL?"You grew every vine in all "+TOTAL+" levels. Amazing brain! 🌻":
+      stars===3?"Perfect growing — Sun and Water in harmony! ☀️💧":
+      stars===2?"Great growing! Replay for 3 stars. 🌿":"Well done! Replay in fewer moves for more stars.";
+    $("winStats").textContent="Moves: "+moves+" • Par: "+LEVELS[level-1].par+" • Hints: "+hintsUsed;
+    $("nextBtn").textContent=level===TOTAL?"↻ Play Level 1 Again":"Next Level ▶";
+    $("winOverlay").classList.add("show");
+  },750);
+}
+function updateVineStarsOnly(){
+  var best=progress.stars[level]||0,sh="";
+  for(var i=0;i<3;i++)sh+='<span class="'+(i<best?"on":"off")+'">★</span>';
+  $("stars3").innerHTML=sh;
+  var tot=0;for(var k in progress.stars)tot+=progress.stars[k];
+  $("totalStars").textContent="("+tot+"/"+(TOTAL*3)+")";
+}
+/* ---------- hint via rewarded ad bridge ---------- */
+function grantHint(){
+  pendingHint=false;
+  if(won)return;
+  var L=LEVELS[level-1],target=null;
+  for(var i=0;i<L.path.length;i++){
+    var t=tileAt(L.path[i][0],L.path[i][1]);
+    if(t&&t.sol>=0&&t.rot!==t.sol){target=t;break;}
+  }
+  if(!target){setStatus("💡 Every vine tile is already correct — check the glowing path!");return;}
+  hintsUsed++;
+  var steps=(target.sol-target.rot+4)%4;
+  target.rot=target.sol;target.deg+=steps*90;
+  target.el.querySelector("svg.chan").style.transform="rotate("+target.deg+"deg)";
+  target.el.querySelector(".disc").style.transform="rotate("+target.deg+"deg)";
+  target.el.classList.remove("flash");void target.el.offsetWidth;target.el.classList.add("flash");
+  beep(1175,.16,"triangle",.12);
+  setStatus("💡 Hint: that "+(target.type==="S"?"☀ Sun":"💧 Water")+" tile is now turned the right way!");
+  updateVine();
+}
+window.onRewardEarned=function(){if(pendingHint)grantHint();};
+window.onRewardUnavailable=function(){
+  if(pendingHint){setStatus("🎬 Ad unavailable — free hint for you!");grantHint();}
+};
+$("hintBtn").addEventListener("click",function(){
+  if(won||pendingHint)return;
+  beep(880,.08,"sine",.07);
+  if(window.AndroidAds&&typeof window.AndroidAds.showRewarded==="function"){
+    pendingHint=true;
+    var shown;
+    try{shown=window.AndroidAds.showRewarded();}catch(e){shown=false;}
+    if(shown===false){pendingHint=false;grantHint();}
+    else setStatus("🎬 Watch the ad to earn your hint…");
+  }else{
+    grantHint(); /* offline / web version: no ad bridge, hint is free */
+  }
+});
+$("restartBtn").addEventListener("click",function(){beep(660,.09,"triangle",.09);loadLevel(level);});
+$("nextBtn").addEventListener("click",function(){beep(880,.1,"triangle",.1);loadLevel(level===TOTAL?1:level+1);});
+$("replayBtn").addEventListener("click",function(){loadLevel(level);});
+$("winLevelsBtn").addEventListener("click",function(){$("winOverlay").classList.remove("show");openLevels();});
+$("levelPill").addEventListener("click",openLevels);
+$("closeLevelsBtn").addEventListener("click",function(){$("levelOverlay").classList.remove("show");});
+$("helpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
+$("closeHelpBtn").addEventListener("click",function(){
+  $("helpOverlay").classList.remove("show");progress.seenHelp=true;save();
+});
+$("soundBtn").addEventListener("click",function(){
+  progress.sound=!progress.sound;save();syncSound();beep(880,.09,"sine",.09);
+});
+function syncSound(){$("soundBtn").textContent=progress.sound?"🔊 Sound: On":"🔇 Sound: Off";}
+function pulseType(type){
+  beep(type==="S"?740:520,.1,"triangle",.1);
+  tiles.forEach(function(t){
+    if(t.type===type){t.el.classList.remove("pulseType");void t.el.offsetWidth;t.el.classList.add("pulseType");}
+  });
+  setStatus(type==="S"?"☀️ Sun tiles glow — remember: Sun, then Water, then Sun…":
+                       "💧 Water tiles glow — remember: Water, then Sun, then Water…");
+}
+$("sunBtn").addEventListener("click",function(){pulseType("S");});
+$("waterBtn").addEventListener("click",function(){pulseType("W");});
+function openLevels(){
+  var grid=$("levelGrid");grid.innerHTML="";
+  var tot=0;for(var k in progress.stars)tot+=progress.stars[k];
+  $("levelSummary").textContent="⭐ "+tot+" / "+(TOTAL*3)+" stars • "+progress.unlocked+" of "+TOTAL+" levels unlocked";
+  for(var n=1;n<=TOTAL;n++){
+    (function(n){
+      var b=document.createElement("button");
+      var locked=n>progress.unlocked,st=progress.stars[n]||0;
+      b.className="lvlBtn"+(locked?" locked":"")+(n===level?" current":"");
+      b.innerHTML=locked?"🔒":(n+"<small>"+("★★★".slice(0,st)||"☆☆☆")+"</small>");
+      b.setAttribute("aria-label",locked?("Level "+n+" locked"):("Play level "+n));
+      if(!locked)b.addEventListener("click",function(){beep(880,.08,"triangle",.09);loadLevel(n);});
+      grid.appendChild(b);
+    })(n);
+  }
+  syncSound();
+  $("levelOverlay").classList.add("show");
+}
+/* fit board into stage, align flower over exit column and pot under entry column */
+function fit(){
+  var stage=$("stage"),board=$("board"),L=LEVELS[level-1];
+  if(!L)return;
+  var availW=stage.clientWidth-4,availH=stage.clientHeight-150; /* flower + pot rows */
+  var bw=Math.min(availW,availH*L.c/L.r);
+  bw=Math.max(bw,220);
+  var bh=bw*L.r/L.c;
+  board.style.width=bw+"px";board.style.height=bh+"px";
+  board.style.top="82px";
+  board.style.setProperty("--ts",((bw-18-(L.c-1)*5)/L.c)+"px");
+  var tileW=(bw-18-(L.c-1)*5)/L.c;
+  var left=(stage.clientWidth-bw)/2;
+  $("flower").style.left=(left+9+(L.exit+.5)*(tileW+5)-2.5)+"px";
+  $("pot").style.left=(left+9+(L.entry+.5)*(tileW+5)-2.5)+"px";
+}
+window.addEventListener("resize",fit);
+loadLevel(Math.min(progress.unlocked,TOTAL));
+if(!progress.seenHelp)$("helpOverlay").classList.add("show");
+setTimeout(fit,60);
+</script>
+</body>
+</html>

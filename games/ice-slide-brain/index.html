@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Ice Slide Brain</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{
+  font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  color:#fff;user-select:none;-webkit-user-select:none;
+  background:
+    radial-gradient(2px 2px at 12% 8%,#fff 50%,transparent 51%),
+    radial-gradient(2px 2px at 82% 5%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 34% 14%,#cfefff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 63% 11%,#fff 50%,transparent 51%),
+    radial-gradient(2px 2px at 94% 20%,#ffe9ff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 5% 30%,#fff 50%,transparent 51%),
+    linear-gradient(180deg,#160b4d 0%,#1d2a8f 30%,#1450b4 58%,#0a2e7a 100%);
+}
+body::before,body::after{content:"";position:fixed;inset:-20% -30% auto -30%;height:55%;pointer-events:none;filter:blur(28px);opacity:.75}
+body::before{background:linear-gradient(105deg,transparent 15%,rgba(0,255,190,.55) 38%,rgba(0,200,255,.35) 55%,rgba(190,80,255,.55) 78%,transparent 95%);transform:rotate(-6deg);animation:aurora 9s ease-in-out infinite alternate}
+body::after{background:linear-gradient(75deg,transparent 25%,rgba(120,255,170,.4) 50%,rgba(255,90,230,.35) 75%,transparent 92%);transform:rotate(5deg);animation:aurora 12s ease-in-out infinite alternate-reverse}
+@keyframes aurora{from{transform:translateX(-3%) rotate(-5deg)}to{transform:translateX(3%) rotate(-2deg)}}
+.mountains{position:fixed;left:0;right:0;top:16%;width:100%;height:150px;pointer-events:none;opacity:.55}
+.app{position:relative;z-index:2;height:100dvh;max-width:500px;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+h1{margin:2px 0 0;font-size:clamp(34px,9.5vw,48px);line-height:.95;text-align:center;font-weight:900;letter-spacing:.5px;
+  background:linear-gradient(180deg,#ffffff 15%,#aee9ff 45%,#3fa9ff 75%,#b6f1ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 #123a9e) drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+h1 .brain{background:linear-gradient(180deg,#ffd7f4,#ff6fd8 55%,#a12be0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{font-size:12px;font-weight:800;letter-spacing:2.5px;color:#bfeaff;text-shadow:0 2px 4px rgba(0,0,0,.5);margin-top:2px}
+.hud{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.pill{border:2px solid rgba(255,255,255,.85);border-radius:999px;padding:6px 14px;font-weight:900;font-size:15px;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,#7b2ff7,#3b1bb8);box-shadow:0 4px 0 #1c0a66,0 8px 16px rgba(0,0,0,.4),inset 0 2px 3px rgba(255,255,255,.55)}
+.pill:active{transform:translateY(2px);box-shadow:0 2px 0 #1c0a66}
+.moves{background:linear-gradient(180deg,#0e5fd8,#083a8f);cursor:default;text-align:center;line-height:1.05;padding:5px 16px}
+.moves small{display:block;font-size:10px;letter-spacing:2px;color:#bfeaff}
+.stars{font-size:30px;letter-spacing:2px;line-height:1}
+.stars span{color:#5f7fc9;text-shadow:0 2px 3px rgba(0,0,0,.6);transition:all .25s}
+.stars span.on{color:#ffc400;text-shadow:0 0 12px rgba(255,196,0,.9),0 3px 0 #a86e00}
+.tools{width:100%;display:flex;justify-content:flex-end;gap:10px;margin-top:7px;padding-right:2px}
+.round{width:50px;height:50px;border-radius:50%;border:3px solid rgba(255,255,255,.9);font-size:23px;color:#fff;cursor:pointer;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,#8fe3ff,#1593ff 55%,#0756c9);box-shadow:0 4px 0 #043a86,0 8px 14px rgba(0,0,0,.4),inset 0 3px 5px rgba(255,255,255,.6)}
+.round:active{transform:translateY(3px);box-shadow:0 1px 0 #043a86}
+.round:disabled{opacity:.45;filter:grayscale(.5)}
+.round.hint{background:radial-gradient(circle at 32% 28%,#fff3a6,#ffb400 55%,#e07b00);box-shadow:0 4px 0 #8a4d00,0 8px 14px rgba(0,0,0,.4),inset 0 3px 5px rgba(255,255,255,.65)}
+.round.small{width:42px;height:42px;font-size:19px}
+.board-wrap{flex:1;min-height:0;width:100%;display:grid;place-items:center;padding:8px 0 4px}
+.board{position:relative;border-radius:20px;padding:0;touch-action:none;
+  background:linear-gradient(160deg,#bdf3ff,#37b6ff 45%,#0d6fe0);
+  border:4px solid #d8f7ff;
+  box-shadow:0 14px 0 #0a3d8f,0 24px 34px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,255,255,.45),inset 0 -18px 28px rgba(0,60,160,.35)}
+.tiles{position:absolute;inset:0;display:grid;border-radius:16px;overflow:hidden}
+.tile{position:relative;border:1px solid rgba(220,250,255,.55);
+  background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(120,220,255,.25) 45%,rgba(0,110,230,.28))}
+.tile.alt{background:linear-gradient(145deg,rgba(190,240,255,.65),rgba(60,180,255,.35) 50%,rgba(0,90,210,.4))}
+.tile.spark::after{content:"✦";position:absolute;right:12%;top:8%;font-size:11px;color:rgba(255,255,255,.9);text-shadow:0 0 6px #fff}
+.tile.wall{border-color:rgba(255,255,255,.7);
+  background:linear-gradient(180deg,#ffffff 0%,#eaf8ff 30%,#8fd4ff 62%,#2f8fe8 100%);
+  box-shadow:inset 0 -8px 0 rgba(0,80,180,.35),inset 3px 3px 0 rgba(255,255,255,.9),0 4px 6px rgba(0,40,110,.35);border-radius:18%}
+.tile.wall::before{content:"";position:absolute;left:6%;right:6%;top:4%;height:38%;border-radius:50% 50% 45% 45%;
+  background:radial-gradient(ellipse at 50% 30%,#fff,#e6f6ff 70%,rgba(230,246,255,0));box-shadow:0 3px 3px rgba(120,190,240,.5)}
+.tile.wall::after{content:"❄";position:absolute;left:50%;bottom:8%;transform:translateX(-50%);font-size:13px;color:rgba(255,255,255,.85)}
+.actor{position:absolute;left:0;top:0;pointer-events:none;display:grid;place-items:center;z-index:5}
+#fish{z-index:4}
+#fish .glow{position:absolute;inset:2%;border-radius:50%;background:radial-gradient(circle,rgba(255,215,0,.85),rgba(255,170,0,.35) 55%,transparent 72%);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(.88);opacity:.8}50%{transform:scale(1.08);opacity:1}}
+#fish svg{width:88%;height:88%;filter:drop-shadow(0 4px 4px rgba(120,70,0,.55)) drop-shadow(0 0 10px rgba(255,205,0,.8));animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6%) rotate(3deg)}}
+#penguin{z-index:6;transition:transform .42s cubic-bezier(.25,.8,.35,1)}
+#penguin svg{width:94%;height:94%;filter:drop-shadow(0 6px 5px rgba(0,40,110,.5))}
+#penguin.wobble svg{animation:wobble .42s ease-in-out}
+@keyframes wobble{0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg) scale(1.05)}65%{transform:rotate(8deg)}}
+#penguin.bump svg{animation:bump .25s ease-in-out}
+@keyframes bump{0%,100%{transform:translateX(0)}40%{transform:translateX(4px) rotate(4deg)}70%{transform:translateX(-3px)}}
+.hint-arrow{position:absolute;z-index:7;pointer-events:none;display:none;place-items:center;font-size:44px;font-weight:900;color:#fff;
+  text-shadow:0 0 14px #00c8ff,0 3px 0 #0756c9;animation:hintpop .55s ease-in-out infinite alternate}
+@keyframes hintpop{from{transform:scale(.85)}to{transform:scale(1.15)}}
+.sparkle{position:absolute;z-index:5;pointer-events:none;color:#fff;text-shadow:0 0 8px #aee9ff;animation:sparkfade .6s ease-out forwards}
+@keyframes sparkfade{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-16px) scale(.4)}}
+.banner{margin-top:6px;text-align:center;background:linear-gradient(180deg,rgba(10,60,160,.92),rgba(6,32,110,.94));
+  border:2px solid rgba(160,230,255,.85);border-radius:18px;padding:7px 22px;box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 2px 3px rgba(255,255,255,.4)}
+.banner b{font-size:19px;display:block;line-height:1.15}
+.banner span{font-size:14px;font-weight:800;color:#8fe3ff}
+.controls{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:9px;gap:8px}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,42px);gap:3px}
+.dpad button{border:2px solid rgba(255,255,255,.85);border-radius:13px;font-size:19px;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,#2fb9ff,#0a5fd0);box-shadow:0 4px 0 #043a86,inset 0 2px 3px rgba(255,255,255,.6)}
+.dpad button:active{transform:translateY(3px);box-shadow:0 1px 0 #043a86}
+.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}
+.bigbtn{flex:1;max-width:250px;border:3px solid #eaffea;border-radius:999px;padding:11px 10px;cursor:pointer;color:#fff;
+  font-family:inherit;font-weight:900;font-size:19px;line-height:1.05;letter-spacing:.5px;
+  background:linear-gradient(180deg,#9be815,#43b400 60%,#2c8a00);box-shadow:0 5px 0 #1c5c00,0 10px 18px rgba(0,0,0,.45),inset 0 3px 4px rgba(255,255,255,.55)}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #1c5c00}
+.bigbtn small{display:block;font-size:13px;letter-spacing:3px}
+.toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(16px);z-index:40;max-width:92vw;text-align:center;
+  background:rgba(4,24,80,.95);border:2px solid #8fe3ff;border-radius:14px;padding:10px 18px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;transition:all .25s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.overlay{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:rgba(4,10,55,.72);backdrop-filter:blur(3px);padding:16px}
+.overlay.show{display:grid}
+.card{width:min(430px,94vw);max-height:92dvh;overflow:auto;text-align:center;border-radius:26px;padding:22px 20px;color:#07306e;
+  background:linear-gradient(180deg,#ffffff,#c9f1ff 60%,#8fd8ff);border:4px solid #fff;box-shadow:0 22px 44px rgba(0,0,0,.6)}
+.card h2{margin:0 0 6px;font-size:32px;color:#0a4fc0}
+.card p{font-weight:700;line-height:1.5;margin:8px 0}
+.winstars{font-size:56px;letter-spacing:6px;line-height:1.1}
+.winstars span{color:#b9d4ea;display:inline-block}
+.winstars span.on{color:#ffc400;text-shadow:0 0 16px rgba(255,196,0,.9),0 4px 0 #a86e00;animation:starpop .5s ease both}
+.winstars span.on:nth-child(2){animation-delay:.15s}.winstars span.on:nth-child(3){animation-delay:.3s}
+@keyframes starpop{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1) rotate(0)}}
+.card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.card button{border:0;border-radius:999px;padding:12px 20px;font-family:inherit;font-weight:900;font-size:16px;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,#2fb9ff,#0a5fd0);box-shadow:0 4px 0 #043a86}
+.card button.green{background:linear-gradient(180deg,#9be815,#43b400 60%,#2c8a00);box-shadow:0 4px 0 #1c5c00}
+.card button:active{transform:translateY(3px);box-shadow:none}
+.levelgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.levelgrid button{padding:12px 4px;border-radius:16px;font-size:17px;line-height:1.15}
+.levelgrid button small{display:block;font-size:13px;color:#ffe27a;letter-spacing:2px}
+.levelgrid button.locked{background:linear-gradient(180deg,#8aa6c4,#5b7ba3);box-shadow:0 4px 0 #3c5878;opacity:.75}
+.confetti{position:fixed;top:-14px;z-index:60;pointer-events:none;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(108dvh) rotate(680deg);opacity:.15}}
+@media (max-height:700px){
+  h1{font-size:30px}.tagline{display:none}.stars{font-size:23px}.round{width:42px;height:42px;font-size:19px}
+  .banner b{font-size:16px}.banner span{font-size:12px}.dpad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,36px)}
+  .bigbtn{font-size:16px;padding:8px}
+}
+</style>
+</head>
+<body>
+<svg class="mountains" viewBox="0 0 500 150" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,150 L70,55 L115,105 L175,30 L235,110 L300,45 L360,115 L425,40 L500,120 L500,150 Z" fill="#0d2f7d"/>
+  <path d="M155,58 L175,30 L196,58 L184,50 L175,60 L166,50 Z M405,66 L425,40 L446,66 L434,58 L425,68 L416,58 Z M52,78 L70,55 L88,78 L78,71 L70,80 L62,71 Z" fill="#eaf8ff"/>
+</svg>
+<div class="app">
+  <h1>Ice Slide <span class="brain">Brain</span> 🧠</h1>
+  <div class="tagline">❄ SLIDE • THINK • WIN ❄</div>
+
+  <div class="hud">
+    <button class="pill" id="levelPill" aria-label="Choose level">🗺 LEVEL <span id="levelNum">1</span> ❄</button>
+    <div class="stars" id="stars" aria-label="Stars"><span>★</span><span>★</span><span>★</span></div>
+    <div class="pill moves"><small>👟 MOVES</small><span id="moves">0 / 1</span></div>
+  </div>
+
+  <div class="tools">
+    <button class="round small" id="soundBtn" aria-label="Sound on or off">🔊</button>
+    <button class="round small" id="helpBtn" aria-label="How to play">?</button>
+    <button class="round" id="undoBtn" aria-label="Undo move">↩</button>
+    <button class="round hint" id="hintBtn" aria-label="Hint">💡</button>
+    <button class="round" id="restartBtn" aria-label="Restart level">↻</button>
+  </div>
+
+  <div class="board-wrap" id="boardWrap">
+    <div class="board" id="board">
+      <div class="tiles" id="tiles"></div>
+      <div class="actor" id="fish"><div class="glow"></div>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="50" cy="86" rx="30" ry="8" fill="#b97a00"/>
+          <ellipse cx="50" cy="81" rx="30" ry="8" fill="#ffd23e"/>
+          <path d="M70 50 L95 30 Q90 50 95 70 Z" fill="#f5a400" stroke="#a86e00" stroke-width="3"/>
+          <path d="M12 52 Q32 24 62 30 Q84 36 82 52 Q84 68 62 75 Q32 80 12 52Z" fill="#ffc81e" stroke="#a86e00" stroke-width="3"/>
+          <path d="M38 32 Q48 18 62 26 Q50 32 46 40Z" fill="#f5a400" stroke="#a86e00" stroke-width="2.5"/>
+          <path d="M44 72 Q54 84 66 76 Q54 70 50 62Z" fill="#f5a400" stroke="#a86e00" stroke-width="2.5"/>
+          <path d="M34 36 Q28 52 34 68 M48 33 Q42 52 48 71 M62 36 Q56 52 62 68" fill="none" stroke="#e08f00" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="28" cy="47" r="6" fill="#fff"/><circle cx="28" cy="47" r="3.2" fill="#222"/>
+          <path d="M13 55 Q19 59 24 56" fill="none" stroke="#a86e00" stroke-width="3" stroke-linecap="round"/>
+          <path d="M20 34 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5Z" fill="#fff6bf"/>
+        </svg>
+      </div>
+      <div class="hint-arrow" id="hintArrow">➜</div>
+      <div class="actor" id="penguin">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="36" cy="91" rx="11" ry="5" fill="#ff8a00"/>
+          <ellipse cx="64" cy="91" rx="11" ry="5" fill="#ff8a00"/>
+          <path d="M24 52 Q4 58 8 72 Q20 72 28 63Z" fill="#16233f"/>
+          <path d="M76 48 Q94 38 96 26 Q82 28 73 40Z" fill="#16233f"/>
+          <ellipse cx="50" cy="56" rx="31" ry="38" fill="#1b2b4d"/>
+          <ellipse cx="50" cy="64" rx="21" ry="28" fill="#ffffff"/>
+          <ellipse cx="50" cy="34" rx="24" ry="21" fill="#ffffff"/>
+          <path d="M26 30 Q32 10 50 10 Q68 10 74 30 Q62 20 50 21 Q38 20 26 30Z" fill="#1b2b4d"/>
+          <circle cx="40" cy="35" r="5.5" fill="#16233f"/><circle cx="60" cy="35" r="5.5" fill="#16233f"/>
+          <circle cx="42" cy="33" r="2" fill="#fff"/><circle cx="62" cy="33" r="2" fill="#fff"/>
+          <ellipse cx="31" cy="45" rx="6" ry="4" fill="#ffb3c8" opacity=".85"/>
+          <ellipse cx="69" cy="45" rx="6" ry="4" fill="#ffb3c8" opacity=".85"/>
+          <path d="M42 44 Q50 40 58 44 Q54 53 50 53 Q46 53 42 44Z" fill="#ff9d00" stroke="#d97a00" stroke-width="1.5"/>
+          <path d="M38 60 Q50 66 62 60" fill="none" stroke="#ffd9a0" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="banner"><b>👆 Swipe to Slide!</b><span>Stop only at walls! Stop on the golden fish 🐠</span></div>
+
+  <div class="controls">
+    <button class="round" id="homeBtn" aria-label="Level map">⌂</button>
+    <button class="bigbtn" id="bigLevelBtn">LEVEL <span id="bigLevelNum">1</span><small>PUZZLE ▶</small></button>
+    <div class="dpad" aria-label="Slide controls">
+      <button class="up" data-dir="U" aria-label="Slide up">▲</button>
+      <button class="left" data-dir="L" aria-label="Slide left">◀</button>
+      <button class="down" data-dir="D" aria-label="Slide down">▼</button>
+      <button class="right" data-dir="R" aria-label="Slide right">▶</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="winOverlay">
+  <div class="card">
+    <h2>🎉 Level Complete!</h2>
+    <div class="winstars" id="winStars"><span>★</span><span>★</span><span>★</span></div>
+    <p id="winText">You reached the golden fish!</p>
+    <div class="row">
+      <button id="winLevelsBtn">🗺 Levels</button>
+      <button id="winReplayBtn">↻ Replay</button>
+      <button class="green" id="winNextBtn">Next ▶</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="levelsOverlay">
+  <div class="card">
+    <h2>🗺 Ice Levels</h2>
+    <p id="totalStars">⭐ 0 / 72 stars</p>
+    <div class="levelgrid" id="levelGrid"></div>
+    <div class="row"><button id="levelsCloseBtn">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="card">
+    <h2>🐧 How to Play</h2>
+    <p>Swipe, tap the arrows, or use your keyboard arrow keys to slide the penguin on the ice.</p>
+    <p>🧊 The penguin <b>cannot stop in the middle</b> — it slides until a snow block, a wall, or the edge of the board stops it.</p>
+    <p>🐠 Plan your slides and <b>stop exactly on the golden fish</b> to win. Sliding past it does not count!</p>
+    <p>⭐ Finish in the target number of moves (or fewer) for 3 stars. Use ↩ Undo if you slide the wrong way, and 💡 Hint to see the next best slide.</p>
+    <div class="row"><button class="green" id="helpCloseBtn">Let's Slide! ▶</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Ice Slide Brain — 24 levels. # = snow block, P = penguin start, G = golden fish.
+   Par for every level is the BFS-optimal number of slides (computed at load). */
+var LEVELS = [
+["..#..",".....",".P..G","..#..","#...#","....."],
+[".#P..",".#...",".#.#.",".....","#....","....G"],
+[".#P..#","......","#..#..",".#..#.","....#.","##....","....G#"],
+[".#....","...#.#","......","..###.",".#....","G.....","#.#..P"],
+[".G....","#..#..","#....#","......","....#.","..#P#.","......"],
+["...P..",".....#","......","#.....","#....#","#....#","..G#.."],
+["..##.#.",".#P....","...#...","#......","#..#...",".....G#","....#..","....#.#"],
+[".......","P.#.#..",".......","..#....","##...#.",".......",".#.#G..",".....##"],
+[".#...#.","...##..","#..#..G","#....#.",".#.....",".....##",".....P.",".....#."],
+["......P","#.##...",".#.....",".......","#.#....","..G....","#......","...#..#"],
+["#......","..##..G","......#","###....","......#",".......","P.#....","#.#..#."],
+["..G....","...#.#.",".#..#..",".....##",".##....","....#..","P......",".##...#"],
+[".......","#.#....",".#.#...","...#P#.",".......","...#..#",".#..#G.","......."],
+[".#......","...P...#","..#...#.","..#..#..","#......#","#....#.#","#.....#.","..G#....","......#."],
+["...#...","#......","......#",".......","....#..","..G#...",".#..#.#","....#.P"],
+[".......#","....#...","......#.",".#...G..",".....#..","..#.#.#.","#......#","......P.",".......#"],
+["#.G.....","...#....","...#.#..","........","..#.....","........",".#.##.#P","#.......","##......"],
+["#..##...","....#G..","..#....#",".#.#....","P...#...",".#.#....","....#.#.","..#.....","...#...#"],
+[".##....#",".#....#.",".....##.","........","......P.","##...#..","........","....#.#.",".#.G...."],
+["....P...","...#.##.","......##","#.#...#.","#.#.....","...##..#","....#.#.",".#.##.G.","....##.."],
+[".....#..","##.....P","#..##.##","....G#..","........","##...##.","......#.","#.#.....","....#..#"],
+["##P.#.#.","..#.....","........",".....##.","##.#G...","........","..#.#...",".....#..","......##"],
+["......#.",".#.#....",".#...#.#",".#......","#.#....#","....#..P","#.......","..#...#.",".#.G...."],
+[".#.....#","....##..",".#..#.#.","...#...#","..G..#..","..#.....","#.#.....","....#..#",".......P"]
+];
+var DIRS = {U:[0,-1], D:[0,1], L:[-1,0], R:[1,0]};
+var DIR_NAME = {U:"Up ⬆", D:"Down ⬇", L:"Left ⬅", R:"Right ➡"};
+var DIR_ARROW = {U:"⬆", D:"⬇", L:"⬅", R:"➡"};
+
+function $(id){ return document.getElementById(id); }
+
+/* ---------- saved progress ---------- */
+var SAVE_KEY = "iceSlideBrain.v1";
+var save = {unlocked:1, stars:{}, current:1, sound:true};
+try{
+  var raw = localStorage.getItem(SAVE_KEY);
+  if(raw){ var parsed = JSON.parse(raw); if(parsed && typeof parsed === "object") save = Object.assign(save, parsed); }
+}catch(e){}
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+
+/* ---------- level state ---------- */
+var levelIndex = Math.min(Math.max(1, save.current|0 || 1), LEVELS.length) - 1;
+var cols = 0, rows = 0, walls = {}, startPos = null, goalPos = null, par = 1;
+var pos = null, moves = 0, history = [], animating = false, won = false;
+
+function key(x,y){ return x + "," + y; }
+function parseLevel(idx){
+  var grid = LEVELS[idx];
+  rows = grid.length; cols = grid[0].length; walls = {};
+  for(var y=0;y<rows;y++) for(var x=0;x<cols;x++){
+    var c = grid[y].charAt(x);
+    if(c === "#") walls[key(x,y)] = true;
+    else if(c === "P") startPos = {x:x,y:y};
+    else if(c === "G") goalPos = {x:x,y:y};
+  }
+}
+function slideFrom(p, dir){
+  var d = DIRS[dir], x = p.x, y = p.y;
+  while(true){
+    var nx = x + d[0], ny = y + d[1];
+    if(nx < 0 || ny < 0 || nx >= cols || ny >= rows || walls[key(nx,ny)]) break;
+    x = nx; y = ny;
+  }
+  return {x:x, y:y};
+}
+/* Breadth-first search: shortest slide sequence from p to the fish, or null. */
+function bfsPath(p){
+  if(p.x === goalPos.x && p.y === goalPos.y) return [];
+  var seen = {}; seen[key(p.x,p.y)] = true;
+  var queue = [{p:p, path:[]}];
+  while(queue.length){
+    var cur = queue.shift();
+    for(var dir in DIRS){
+      var np = slideFrom(cur.p, dir);
+      if(np.x === cur.p.x && np.y === cur.p.y) continue;
+      var k = key(np.x,np.y);
+      if(seen[k]) continue;
+      var path = cur.path.concat([dir]);
+      if(np.x === goalPos.x && np.y === goalPos.y) return path;
+      seen[k] = true;
+      queue.push({p:np, path:path});
+    }
+  }
+  return null;
+}
+function starsFor(m){ return m <= par ? 3 : (m <= par + 2 ? 2 : 1); }
+
+/* ---------- sound (WebAudio, offline) ---------- */
+var audioCtx = null;
+function beep(freq, dur, type, delay, slideTo){
+  if(!save.sound) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay || 0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }catch(e){}
+}
+function sndSlide(){ beep(900, 0.28, "sine", 0, 320); }
+function sndBump(){ beep(160, 0.12, "square", 0, 110); }
+function sndClick(){ beep(660, 0.07, "triangle"); }
+function sndWin(){ [523,659,784,1047].forEach(function(f,i){ beep(f, 0.22, "triangle", i*0.11); }); }
+
+/* ---------- rendering ---------- */
+function cellSize(){ return $("board").clientWidth / cols; }
+function placeActor(el, p){
+  var s = cellSize();
+  el.style.width = s + "px"; el.style.height = s + "px";
+  el.style.transform = "translate(" + (p.x*s) + "px," + (p.y*s) + "px)";
+}
+function fitBoard(){
+  var wrap = $("boardWrap"), board = $("board");
+  var availW = Math.min(wrap.clientWidth, 460), availH = wrap.clientHeight;
+  var w = Math.min(availW, availH * cols / rows);
+  board.style.width = w + "px";
+  board.style.height = (w * rows / cols) + "px";
+  placeActor($("fish"), goalPos);
+  placeActor($("penguin"), pos);
+  positionHintArrow();
+}
+function renderTiles(){
+  var tiles = $("tiles");
+  tiles.innerHTML = "";
+  tiles.style.gridTemplateColumns = "repeat(" + cols + ",1fr)";
+  tiles.style.gridTemplateRows = "repeat(" + rows + ",1fr)";
+  for(var y=0;y<rows;y++) for(var x=0;x<cols;x++){
+    var t = document.createElement("div");
+    t.className = "tile" + (((x+y)%2) ? " alt" : "") + (walls[key(x,y)] ? " wall" : (((x*7+y*13)%9===0) ? " spark" : ""));
+    tiles.appendChild(t);
+  }
+}
+function updateHud(){
+  $("levelNum").textContent = levelIndex + 1;
+  $("bigLevelNum").textContent = levelIndex + 1;
+  $("moves").textContent = moves + " / " + par;
+  var s = starsFor(moves), starEls = $("stars").children;
+  for(var i=0;i<3;i++) starEls[i].className = i < s ? "on" : "";
+  $("undoBtn").disabled = history.length === 0 || animating;
+  $("soundBtn").textContent = save.sound ? "🔊" : "🔇";
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+
+/* ---------- gameplay ---------- */
+function loadLevel(idx){
+  levelIndex = Math.min(Math.max(0, idx), LEVELS.length - 1);
+  parseLevel(levelIndex);
+  var path = bfsPath(startPos);
+  par = path ? path.length : 1;
+  pos = {x:startPos.x, y:startPos.y};
+  moves = 0; history = []; won = false; animating = false;
+  hideHint();
+  renderTiles();
+  $("winOverlay").classList.remove("show");
+  save.current = levelIndex + 1; persist();
+  fitBoard(); updateHud();
+}
+function sparkleTrail(from, to){
+  var board = $("board"), s = cellSize();
+  var steps = Math.max(Math.abs(to.x-from.x), Math.abs(to.y-from.y));
+  for(var i=0;i<=steps;i++){
+    var sp = document.createElement("span");
+    sp.className = "sparkle"; sp.textContent = "✦";
+    sp.style.left = ((from.x + (to.x-from.x)*(steps?i/steps:0) + 0.35) * s) + "px";
+    sp.style.top = ((from.y + (to.y-from.y)*(steps?i/steps:0) + 0.55) * s) + "px";
+    sp.style.fontSize = (12 + Math.random()*10) + "px";
+    board.appendChild(sp);
+    (function(el){ setTimeout(function(){ el.remove(); }, 650); })(sp);
+  }
+}
+function slide(dir){
+  if(animating || won) return;
+  if($("winOverlay").classList.contains("show") ||
+     $("levelsOverlay").classList.contains("show") ||
+     $("helpOverlay").classList.contains("show")) return;
+  var np = slideFrom(pos, dir);
+  var penguin = $("penguin");
+  if(np.x === pos.x && np.y === pos.y){
+    penguin.classList.remove("bump"); void penguin.offsetWidth;
+    penguin.classList.add("bump"); sndBump();
+    toast("🧱 Blocked! A snow block or wall is in the way.");
+    return;
+  }
+  hideHint();
+  history.push({x:pos.x, y:pos.y, moves:moves});
+  var from = {x:pos.x, y:pos.y};
+  pos = np; moves++; animating = true;
+  sparkleTrail(from, pos);
+  penguin.classList.remove("wobble"); void penguin.offsetWidth;
+  penguin.classList.add("wobble");
+  placeActor(penguin, pos);
+  sndSlide(); updateHud();
+  setTimeout(function(){
+    animating = false; updateHud();
+    if(pos.x === goalPos.x && pos.y === goalPos.y) onWin();
+  }, 440);
+}
+function onWin(){
+  won = true;
+  var s = starsFor(moves);
+  var prev = save.stars[levelIndex+1] || 0;
+  if(s > prev) save.stars[levelIndex+1] = s;
+  if(levelIndex + 2 > save.unlocked && levelIndex + 1 < LEVELS.length) save.unlocked = levelIndex + 2;
+  persist();
+  sndWin(); confetti();
+  var starEls = $("winStars").children;
+  for(var i=0;i<3;i++) starEls[i].className = i < s ? "on" : "";
+  $("winText").textContent = (levelIndex === LEVELS.length - 1)
+    ? "🏆 Amazing! You finished all 24 levels in " + moves + " moves (target " + par + ")!"
+    : "🐠 You stopped on the golden fish in " + moves + " moves (target " + par + ")!";
+  $("winNextBtn").textContent = levelIndex === LEVELS.length - 1 ? "↻ Play Again" : "Next ▶";
+  setTimeout(function(){ $("winOverlay").classList.add("show"); }, 450);
+}
+function confetti(){
+  var colors = ["#ffc400","#2fb9ff","#ff6fd8","#7CFC00","#ffffff"];
+  for(var i=0;i<60;i++){
+    var c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random()*100 + "vw";
+    c.style.width = c.style.height = (6 + Math.random()*8) + "px";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.6 + Math.random()*1.6) + "s";
+    c.style.animationDelay = (Math.random()*0.5) + "s";
+    document.body.appendChild(c);
+    (function(el){ setTimeout(function(){ el.remove(); }, 3800); })(c);
+  }
+}
+function undo(){
+  if(animating || !history.length) return;
+  var last = history.pop();
+  pos = {x:last.x, y:last.y}; moves = last.moves; won = false;
+  hideHint(); placeActor($("penguin"), pos); sndClick(); updateHud();
+}
+function restart(){ sndClick(); loadLevel(levelIndex); toast("↻ Level " + (levelIndex+1) + " restarted. Target: " + par + " moves."); }
+
+/* ---------- hint (rewarded ad bridge) ---------- */
+var pendingHint = false, hintDir = null;
+function nextHintDir(){
+  var path = bfsPath(pos);
+  return (path && path.length) ? path[0] : null;
+}
+function positionHintArrow(){
+  var arrow = $("hintArrow");
+  if(!hintDir || !pos) { arrow.style.display = "none"; return; }
+  var s = cellSize();
+  arrow.style.display = "grid";
+  arrow.style.width = s + "px"; arrow.style.height = s + "px";
+  arrow.style.fontSize = Math.max(26, s*0.72) + "px";
+  arrow.style.transform = "translate(" + (pos.x*s) + "px," + (pos.y*s) + "px)";
+}
+function showHint(dir){
+  hintDir = dir;
+  $("hintArrow").textContent = DIR_ARROW[dir];
+  positionHintArrow();
+  toast("💡 Hint: slide " + DIR_NAME[dir] + " next!");
+  beep(880, 0.15, "triangle"); beep(1175, 0.18, "triangle", 0.12);
+}
+function hideHint(){ hintDir = null; positionHintArrow(); }
+function requestHint(){
+  if(animating || won) return;
+  var dir = nextHintDir();
+  if(!dir){
+    toast("🐧 No slide from here reaches the fish — tap ↩ Undo or ↻ Restart!");
+    sndBump(); return;
+  }
+  if(window.AndroidAds && typeof window.AndroidAds.showRewarded === "function"){
+    pendingHint = true;
+    try{ window.AndroidAds.showRewarded(); }
+    catch(e){ pendingHint = false; toast("💡 Hint ad unavailable right now. Try again!"); }
+  }else{
+    showHint(dir); /* no ad bridge (browser): grant the hint directly */
+  }
+}
+window.onRewardEarned = function(){
+  if(!pendingHint) return;
+  pendingHint = false;
+  var dir = nextHintDir();
+  if(dir) showHint(dir);
+  else toast("🐧 No slide from here reaches the fish — tap ↩ Undo or ↻ Restart!");
+};
+window.onRewardUnavailable = function(){
+  pendingHint = false;
+  toast("💡 Rewarded ad unavailable right now. Try again!");
+};
+function maybeInterstitial(){
+  try{
+    if(window.AndroidAds && typeof window.AndroidAds.maybeInterstitial === "function")
+      window.AndroidAds.maybeInterstitial();
+  }catch(e){}
+}
+
+/* ---------- level select ---------- */
+function openLevels(){
+  var grid = $("levelGrid"); grid.innerHTML = "";
+  var total = 0;
+  for(var i=0;i<LEVELS.length;i++){
+    (function(i){
+      var unlocked = i + 1 <= save.unlocked;
+      var s = save.stars[i+1] || 0; total += s;
+      var b = document.createElement("button");
+      b.className = unlocked ? "" : "locked";
+      b.innerHTML = (unlocked ? (i+1) : "🔒") + "<small>" +
+        (s ? "★★★".slice(0,s) + "☆☆☆".slice(0,3-s) : "☆☆☆") + "</small>";
+      b.setAttribute("aria-label", "Level " + (i+1) + (unlocked ? "" : " locked"));
+      b.onclick = function(){
+        if(!unlocked){ toast("🔒 Finish the level before this one to unlock it!"); sndBump(); return; }
+        sndClick();
+        $("levelsOverlay").classList.remove("show");
+        loadLevel(i);
+      };
+      grid.appendChild(b);
+    })(i);
+  }
+  $("totalStars").textContent = "⭐ " + total + " / " + (LEVELS.length*3) + " stars";
+  $("levelsOverlay").classList.add("show");
+}
+
+/* ---------- controls ---------- */
+var touchStart = null;
+$("board").addEventListener("pointerdown", function(e){ touchStart = {x:e.clientX, y:e.clientY}; });
+$("board").addEventListener("pointerup", function(e){
+  if(!touchStart) return;
+  var dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+  touchStart = null;
+  if(Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+  slide(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U"));
+});
+document.querySelectorAll(".dpad button").forEach(function(b){
+  b.addEventListener("click", function(){ slide(b.getAttribute("data-dir")); });
+});
+document.addEventListener("keydown", function(e){
+  var map = {ArrowUp:"U", ArrowDown:"D", ArrowLeft:"L", ArrowRight:"R",
+             w:"U", s:"D", a:"L", d:"R", W:"U", S:"D", A:"L", D:"R"};
+  if(map[e.key]){ e.preventDefault(); slide(map[e.key]); }
+  else if(e.key === "u" || e.key === "U") undo();
+  else if(e.key === "r" || e.key === "R") restart();
+  else if(e.key === "h" || e.key === "H") requestHint();
+});
+$("undoBtn").onclick = undo;
+$("restartBtn").onclick = restart;
+$("hintBtn").onclick = requestHint;
+$("levelPill").onclick = function(){ sndClick(); openLevels(); };
+$("homeBtn").onclick = function(){ sndClick(); openLevels(); };
+$("bigLevelBtn").onclick = function(){ sndClick(); openLevels(); };
+$("helpBtn").onclick = function(){ sndClick(); $("helpOverlay").classList.add("show"); };
+$("helpCloseBtn").onclick = function(){ sndClick(); $("helpOverlay").classList.remove("show"); };
+$("levelsCloseBtn").onclick = function(){ sndClick(); $("levelsOverlay").classList.remove("show"); };
+$("soundBtn").onclick = function(){
+  save.sound = !save.sound; persist(); updateHud();
+  if(save.sound) sndClick();
+  toast(save.sound ? "🔊 Sound on" : "🔇 Sound off");
+};
+$("winReplayBtn").onclick = function(){ sndClick(); loadLevel(levelIndex); };
+$("winLevelsBtn").onclick = function(){
+  sndClick(); $("winOverlay").classList.remove("show"); maybeInterstitial(); openLevels();
+};
+$("winNextBtn").onclick = function(){
+  sndClick(); maybeInterstitial();
+  loadLevel(levelIndex === LEVELS.length - 1 ? 0 : levelIndex + 1);
+};
+window.addEventListener("resize", fitBoard);
+
+loadLevel(levelIndex);
+</script>
+</body>
+</html>

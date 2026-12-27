@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Magnet Polarity Brain</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#fff;overflow:hidden;
+    background:
+      radial-gradient(700px 420px at 15% -5%,rgba(37,99,235,.55),transparent 60%),
+      radial-gradient(650px 420px at 90% 8%,rgba(220,38,38,.38),transparent 60%),
+      radial-gradient(800px 600px at 50% 115%,rgba(124,58,237,.5),transparent 62%),
+      linear-gradient(180deg,#05082e 0%,#0a0f45 45%,#120735 100%);
+  }
+  #app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;position:relative}
+  /* ---------- top bar ---------- */
+  #topbar{display:flex;align-items:center;gap:8px}
+  .pill{
+    border:2px solid rgba(147,197,253,.85);border-radius:999px;padding:5px 14px;font-weight:900;letter-spacing:.5px;
+    background:linear-gradient(180deg,#1d4ed8,#0b1e6e);box-shadow:0 3px 0 #060f42,0 0 14px rgba(59,130,246,.65),inset 0 2px 3px rgba(255,255,255,.45);
+    color:#fff;font-size:15px;cursor:pointer;white-space:nowrap;
+  }
+  .pill:active{transform:translateY(2px);box-shadow:0 1px 0 #060f42}
+  #starsHud{flex:1;text-align:center;font-size:20px;letter-spacing:2px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+  #starsHud .on{color:#fbbf24;text-shadow:0 0 12px rgba(251,191,36,.95)}
+  #starsHud .off{color:rgba(148,163,184,.55)}
+  #coins{display:flex;align-items:center;gap:5px;font-weight:900;font-size:15px;background:rgba(2,6,40,.65);
+    border:2px solid rgba(251,191,36,.7);border-radius:999px;padding:4px 12px 4px 5px;box-shadow:inset 0 2px 3px rgba(255,255,255,.25)}
+  #coins .c{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#78350f;
+    background:radial-gradient(circle at 35% 30%,#fef3c7,#fbbf24 55%,#b45309);box-shadow:0 0 8px rgba(251,191,36,.8)}
+  .roundBtn{
+    width:42px;height:42px;border-radius:50%;border:2px solid rgba(191,219,254,.9);cursor:pointer;color:#fff;font-size:18px;font-weight:900;
+    background:radial-gradient(circle at 35% 28%,#60a5fa,#1d4ed8 55%,#0b1e6e);
+    box-shadow:0 3px 0 #060f42,0 0 14px rgba(59,130,246,.7),inset 0 2px 4px rgba(255,255,255,.55);
+    display:grid;place-items:center;flex:none;
+  }
+  .roundBtn:active{transform:translateY(2px)}
+  /* ---------- title ---------- */
+  #title{text-align:center;line-height:.95;user-select:none}
+  #title .l1{font-size:clamp(26px,8.2vw,40px);font-weight:1000;letter-spacing:1px;
+    background:linear-gradient(180deg,#fecaca,#ef4444 45%,#991b1b);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 0 rgba(255,255,255,.85)) drop-shadow(0 4px 8px rgba(220,38,38,.55))}
+  #title .l2{font-size:clamp(26px,8.2vw,40px);font-weight:1000;letter-spacing:1px;
+    background:linear-gradient(180deg,#bfdbfe,#3b82f6 45%,#1e3a8a);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 0 rgba(255,255,255,.85)) drop-shadow(0 4px 8px rgba(59,130,246,.55))}
+  #title .l3{font-size:clamp(17px,5.4vw,25px);font-weight:1000;letter-spacing:7px;color:#f1f5f9;
+    text-shadow:0 2px 0 #64748b,0 0 14px rgba(147,197,253,.9)}
+  #levelName{text-align:center;font-weight:800;color:#c4b5fd;font-size:14px;letter-spacing:.4px;text-shadow:0 1px 4px #000}
+  /* ---------- board ---------- */
+  #boardWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+  #board{
+    border-radius:22px;touch-action:manipulation;cursor:pointer;
+    background:linear-gradient(160deg,rgba(30,41,120,.92),rgba(10,10,60,.96) 55%,rgba(43,16,101,.94));
+    border:2px solid rgba(125,211,252,.55);
+    box-shadow:0 14px 34px rgba(0,0,0,.65),0 0 26px rgba(59,130,246,.45),inset 0 2px 6px rgba(255,255,255,.28),inset 0 -14px 24px rgba(0,0,0,.45);
+  }
+  /* ---------- controls ---------- */
+  #controls{display:flex;align-items:center;gap:9px}
+  #forceBtns{flex:1;display:flex;gap:0;padding:5px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(30,41,120,.9),rgba(8,10,55,.95));
+    border:2px solid rgba(147,197,253,.6);box-shadow:0 0 20px rgba(59,130,246,.5),inset 0 2px 4px rgba(255,255,255,.3)}
+  .forceBtn{flex:1;border:none;cursor:pointer;color:#fff;font-weight:1000;font-size:clamp(17px,5.4vw,23px);letter-spacing:.5px;
+    padding:13px 4px;border-radius:15px;text-shadow:0 2px 3px rgba(0,0,0,.55);transition:filter .15s,transform .05s}
+  .forceBtn small{display:block;font-size:10px;font-weight:800;letter-spacing:1.5px;opacity:.92}
+  #attractBtn{background:linear-gradient(180deg,#fca5a5,#ef4444 38%,#991b1b);box-shadow:inset 0 2px 4px rgba(255,255,255,.65),inset 0 -5px 8px rgba(0,0,0,.35),0 0 16px rgba(239,68,68,.55)}
+  #repelBtn{background:linear-gradient(180deg,#93c5fd,#2563eb 38%,#172e7a);box-shadow:inset 0 2px 4px rgba(255,255,255,.65),inset 0 -5px 8px rgba(0,0,0,.35),0 0 16px rgba(59,130,246,.55)}
+  .forceBtn:active{transform:translateY(2px);filter:brightness(1.18)}
+  .forceBtn.glowHint{animation:hintPulse .55s ease-in-out 6 alternate}
+  @keyframes hintPulse{from{filter:brightness(1)}to{filter:brightness(1.65)}}
+  #hintBtn{position:relative;background:radial-gradient(circle at 35% 28%,#fde68a,#f59e0b 55%,#92400e)}
+  #hintBtn .badge{position:absolute;top:-6px;right:-6px;background:#2563eb;border:2px solid #bfdbfe;color:#fff;
+    font-size:11px;font-weight:900;border-radius:999px;padding:1px 6px}
+  /* ---------- moves + message ---------- */
+  #movesRow{display:flex;align-items:center;gap:9px;padding:0 2px}
+  #movesTrack{flex:1;height:16px;border-radius:999px;background:rgba(2,6,40,.8);border:1.5px solid rgba(147,197,253,.55);overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.7)}
+  #movesFill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#2563eb,#7c3aed);box-shadow:0 0 12px rgba(56,189,248,.9);transition:width .25s}
+  #movesTxt{font-weight:900;font-size:13px;letter-spacing:1px;color:#bfdbfe;white-space:nowrap}
+  #msg{text-align:center;font-weight:800;font-size:14.5px;padding:8px 10px;border-radius:14px;color:#e0e7ff;
+    background:linear-gradient(90deg,rgba(124,58,237,.35),rgba(37,99,235,.35),rgba(220,38,38,.3));
+    border:1.5px solid rgba(167,139,250,.65);box-shadow:inset 0 1px 3px rgba(255,255,255,.3);min-height:38px;display:flex;align-items:center;justify-content:center}
+  #msg b{color:#7dd3fc}
+  /* ---------- overlays ---------- */
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:20;
+    background:rgba(3,5,35,.72);backdrop-filter:blur(3px);border-radius:18px;padding:16px}
+  .overlay.show{display:flex}
+  .card{width:min(92%,370px);max-height:92%;overflow:auto;text-align:center;padding:22px 18px;border-radius:24px;
+    background:linear-gradient(165deg,#1e2a8a,#0b1048 55%,#2a0a5e);border:2px solid rgba(125,211,252,.7);
+    box-shadow:0 18px 44px rgba(0,0,0,.7),0 0 30px rgba(124,58,237,.55),inset 0 2px 5px rgba(255,255,255,.35)}
+  .card h2{font-size:27px;font-weight:1000;letter-spacing:.5px;margin-bottom:8px;
+    background:linear-gradient(180deg,#fff,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 5px rgba(59,130,246,.6))}
+  .card p{color:#dbeafe;font-size:15px;line-height:1.55;margin:6px 0}
+  .bigBtn{display:block;width:100%;margin:10px 0 0;padding:14px;border:none;border-radius:16px;cursor:pointer;color:#fff;
+    font-size:19px;font-weight:1000;letter-spacing:.5px;text-shadow:0 2px 3px rgba(0,0,0,.5)}
+  .bigBtn:active{transform:translateY(2px)}
+  .btnRed{background:linear-gradient(180deg,#fca5a5,#ef4444 40%,#991b1b);box-shadow:0 4px 0 #5f0d0d,inset 0 2px 4px rgba(255,255,255,.6)}
+  .btnBlue{background:linear-gradient(180deg,#93c5fd,#2563eb 40%,#172e7a);box-shadow:0 4px 0 #0a1a52,inset 0 2px 4px rgba(255,255,255,.6)}
+  .btnPurple{background:linear-gradient(180deg,#c4b5fd,#7c3aed 40%,#3b1478);box-shadow:0 4px 0 #22084d,inset 0 2px 4px rgba(255,255,255,.6)}
+  #winStars{font-size:52px;letter-spacing:8px;line-height:1.1}
+  #winStars .on{color:#fbbf24;text-shadow:0 0 22px rgba(251,191,36,1)}
+  #winStars .off{color:rgba(148,163,184,.45)}
+  #levelGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+  .lvBtn{padding:10px 2px 7px;border-radius:14px;border:2px solid rgba(147,197,253,.7);cursor:pointer;color:#fff;
+    background:linear-gradient(180deg,#2563eb,#0b1e6e);font-weight:1000;font-size:17px;box-shadow:inset 0 2px 3px rgba(255,255,255,.4)}
+  .lvBtn small{display:block;font-size:11px;color:#fbbf24;letter-spacing:1px}
+  .lvBtn.locked{opacity:.38;cursor:default;background:linear-gradient(180deg,#475569,#1e293b)}
+  .lvBtn.current{border-color:#fbbf24;box-shadow:0 0 14px rgba(251,191,36,.8),inset 0 2px 3px rgba(255,255,255,.4)}
+  .howRow{display:flex;gap:10px;align-items:center;text-align:left;margin:10px 0;color:#dbeafe;font-size:14.5px;line-height:1.45}
+  .howRow .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;font-weight:1000}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <button class="pill" id="levelPill" title="Levels">LEVEL 1 &#9656;</button>
+    <div id="starsHud"><span class="off">&#9733;</span><span class="off">&#9733;</span><span class="off">&#9733;</span></div>
+    <div id="coins"><span class="c">C</span><span id="coinTxt">0</span></div>
+    <button class="roundBtn" id="pauseBtn" title="Pause">&#10073;&#10073;</button>
+  </div>
+
+  <div id="title"><span class="l1">MAGNET</span> <span class="l2">POLARITY</span><div class="l3">BRAIN</div></div>
+  <div id="levelName">Level 1 &middot; First Pull</div>
+
+  <div id="boardWrap"><canvas id="board"></canvas></div>
+
+  <div id="controls">
+    <button class="roundBtn" id="hintBtn" title="Hint">&#128161;<span class="badge">AD</span></button>
+    <div id="forceBtns">
+      <button class="forceBtn" id="attractBtn">&#129522; ATTRACT<small>RED POLE &middot; PULL</small></button>
+      <button class="forceBtn" id="repelBtn">&#129522; REPEL<small>BLUE POLE &middot; PUSH</small></button>
+    </div>
+    <button class="roundBtn" id="restartBtn" title="Restart">&#8635;</button>
+  </div>
+
+  <div id="movesRow"><div id="movesTrack"><div id="movesFill"></div></div><div id="movesTxt">MOVES 0/12</div></div>
+  <div id="msg">Use <b>&nbsp;polarity&nbsp;</b> to guide the ball!</div>
+
+  <!-- MENU -->
+  <div class="overlay show" id="menuOverlay"><div class="card">
+    <h2>MAGNET POLARITY<br>BRAIN</h2>
+    <p>Flip red and blue magnet poles to <b>attract</b> and <b>repel</b> the metal ball into the glowing goal ring. Dodge the spikes!</p>
+    <button class="bigBtn btnRed" id="playBtn">&#9654; PLAY</button>
+    <button class="bigBtn btnBlue" id="menuLevelsBtn">LEVELS</button>
+    <button class="bigBtn btnPurple" id="menuHowBtn">HOW TO PLAY</button>
+    <p style="font-size:12.5px;opacity:.8">24 brain levels &middot; works offline</p>
+  </div></div>
+
+  <!-- HOW TO PLAY -->
+  <div class="overlay" id="howOverlay"><div class="card">
+    <h2>HOW TO PLAY</h2>
+    <div class="howRow"><span class="ic" style="background:linear-gradient(180deg,#fca5a5,#dc2626)">1</span><span>Tap a <b>magnet</b> to select it. The red and blue arrows show where the ball will roll.</span></div>
+    <div class="howRow"><span class="ic" style="background:linear-gradient(180deg,#fca5a5,#991b1b)">N</span><span><b>ATTRACT</b> flips the magnet to its red pole and pulls the ball one step <b>toward</b> it.</span></div>
+    <div class="howRow"><span class="ic" style="background:linear-gradient(180deg,#93c5fd,#1d4ed8)">S</span><span><b>REPEL</b> flips it to the blue pole and pushes the ball one step <b>away</b>.</span></div>
+    <div class="howRow"><span class="ic" style="background:linear-gradient(180deg,#67e8f9,#0369a1)">&#9673;</span><span>Roll the metal ball into the <b>goal ring</b>. Avoid spikes and glass blocks.</span></div>
+    <div class="howRow"><span class="ic" style="background:linear-gradient(180deg,#fde68a,#b45309)">&#9733;</span><span>Fewer moves = more stars. Finish at par for 3 stars!</span></div>
+    <button class="bigBtn btnBlue" id="howCloseBtn">GOT IT!</button>
+  </div></div>
+
+  <!-- LEVELS -->
+  <div class="overlay" id="levelsOverlay"><div class="card">
+    <h2>SELECT LEVEL</h2>
+    <p id="totalStarsTxt"></p>
+    <div id="levelGrid"></div>
+    <button class="bigBtn btnPurple" id="levelsCloseBtn">BACK</button>
+  </div></div>
+
+  <!-- PAUSE -->
+  <div class="overlay" id="pauseOverlay"><div class="card">
+    <h2>PAUSED</h2>
+    <button class="bigBtn btnRed" id="resumeBtn">&#9654; RESUME</button>
+    <button class="bigBtn btnBlue" id="pauseRestartBtn">&#8635; RESTART LEVEL</button>
+    <button class="bigBtn btnPurple" id="pauseLevelsBtn">LEVELS</button>
+    <button class="bigBtn btnBlue" id="soundBtn">SOUND: ON</button>
+  </div></div>
+
+  <!-- WIN -->
+  <div class="overlay" id="winOverlay"><div class="card">
+    <h2>LEVEL COMPLETE!</h2>
+    <div id="winStars"></div>
+    <p id="winTxt"></p>
+    <button class="bigBtn btnRed" id="nextBtn">NEXT LEVEL &#9656;</button>
+    <button class="bigBtn btnBlue" id="winReplayBtn">&#8635; REPLAY</button>
+    <button class="bigBtn btnPurple" id="winLevelsBtn">LEVELS</button>
+  </div></div>
+
+  <!-- FAIL -->
+  <div class="overlay" id="failOverlay"><div class="card">
+    <h2>OUT OF MOVES!</h2>
+    <p id="failTxt">The magnetic field faded. Think about the poles and try again, brain master!</p>
+    <button class="bigBtn btnRed" id="failRetryBtn">&#8635; TRY AGAIN</button>
+    <button class="bigBtn btnPurple" id="failLevelsBtn">LEVELS</button>
+  </div></div>
+</div>
+
+<script>
+"use strict";
+/* ================= DATA =================
+   Grid 7 x 9. ball/goal/magnets/walls/spikes are [x,y] cells.
+   ATTRACT = ball steps 1 cell toward the selected magnet (diagonals allowed).
+   REPEL   = ball steps 1 cell away from it. par = optimal moves (BFS-verified). */
+var COLS=7, ROWS=9;
+var LEVELS = [{"name": "First Pull", "ball": [1, 7], "goal": [5, 7], "magnets": [[6, 7]], "walls": [], "spikes": [], "par": 4, "limit": 12}, {"name": "Push Away", "ball": [2, 7], "goal": [5, 7], "magnets": [[0, 7]], "walls": [], "spikes": [[3, 5]], "par": 3, "limit": 11}, {"name": "Diagonal Drift", "ball": [1, 8], "goal": [4, 5], "magnets": [[6, 3]], "walls": [], "spikes": [[2, 5]], "par": 3, "limit": 11}, {"name": "Two Poles", "ball": [1, 8], "goal": [5, 2], "magnets": [[6, 1], [0, 4]], "walls": [[3, 5]], "spikes": [[4, 6]], "par": 6, "limit": 14}, {"name": "Spike Lane", "ball": [5, 2], "goal": [6, 7], "magnets": [[1, 4], [1, 0]], "walls": [[5, 0], [3, 7]], "spikes": [[3, 6]], "par": 5, "limit": 13}, {"name": "Corner Turn", "ball": [6, 1], "goal": [4, 5], "magnets": [[1, 4], [0, 6]], "walls": [[5, 1], [6, 2]], "spikes": [[1, 7]], "par": 6, "limit": 14}, {"name": "Red Or Blue", "ball": [2, 2], "goal": [6, 6], "magnets": [[1, 2], [3, 7]], "walls": [[1, 6], [6, 8]], "spikes": [[0, 0]], "par": 4, "limit": 12}, {"name": "Glass Maze", "ball": [5, 2], "goal": [3, 8], "magnets": [[2, 8], [2, 2]], "walls": [[0, 5], [3, 5], [3, 2]], "spikes": [[1, 4]], "par": 6, "limit": 14}, {"name": "Field Lines", "ball": [4, 3], "goal": [2, 8], "magnets": [[1, 7], [3, 6], [2, 1]], "walls": [[6, 2], [3, 4], [6, 8]], "spikes": [[0, 7], [5, 7]], "par": 7, "limit": 15}, {"name": "Opposite Day", "ball": [1, 3], "goal": [6, 0], "magnets": [[3, 5], [0, 4], [0, 2]], "walls": [[1, 4], [1, 7], [6, 2]], "spikes": [[0, 7], [3, 1]], "par": 5, "limit": 13}, {"name": "Ring Runner", "ball": [0, 3], "goal": [3, 1], "magnets": [[3, 4], [1, 0], [2, 8]], "walls": [[5, 7], [0, 2], [5, 3], [1, 3]], "spikes": [[3, 3], [6, 6]], "par": 6, "limit": 14}, {"name": "Polarity Twist", "ball": [0, 2], "goal": [5, 6], "magnets": [[0, 3], [4, 2], [3, 3]], "walls": [[4, 8], [0, 1], [1, 0], [2, 4]], "spikes": [[2, 8], [0, 6]], "par": 7, "limit": 15}, {"name": "Spike Garden", "ball": [1, 1], "goal": [6, 1], "magnets": [[3, 7], [1, 7], [6, 5]], "walls": [[3, 1], [2, 5], [4, 7], [2, 2]], "spikes": [[2, 3], [4, 4], [4, 1]], "par": 6, "limit": 14}, {"name": "Magnet Cross", "ball": [5, 3], "goal": [3, 8], "magnets": [[1, 1], [5, 2], [5, 6]], "walls": [[4, 6], [3, 0], [3, 4], [6, 6], [4, 2]], "spikes": [[3, 7], [5, 7], [6, 2]], "par": 8, "limit": 16}, {"name": "North South", "ball": [0, 1], "goal": [1, 8], "magnets": [[0, 7], [6, 2], [4, 1]], "walls": [[5, 3], [6, 5], [0, 6], [1, 6], [4, 6]], "spikes": [[5, 8], [3, 2], [2, 6]], "par": 10, "limit": 18}, {"name": "Brain Circuit", "ball": [6, 3], "goal": [3, 7], "magnets": [[4, 8], [5, 6], [3, 4]], "walls": [[1, 2], [0, 3], [4, 6], [2, 4], [2, 0]], "spikes": [[0, 2], [5, 2], [0, 7]], "par": 8, "limit": 16}, {"name": "Repulsion Road", "ball": [4, 0], "goal": [0, 5], "magnets": [[2, 1], [2, 8], [2, 6], [0, 4]], "walls": [[2, 2], [6, 2], [2, 3], [3, 6], [1, 0], [4, 6]], "spikes": [[0, 2], [2, 4], [5, 6], [3, 5]], "par": 8, "limit": 16}, {"name": "Attraction Alley", "ball": [0, 8], "goal": [0, 2], "magnets": [[0, 7], [5, 4], [4, 3], [6, 5]], "walls": [[3, 1], [5, 3], [5, 1], [5, 7], [1, 8], [4, 6]], "spikes": [[2, 1], [6, 4], [4, 8], [1, 2]], "par": 8, "limit": 16}, {"name": "Crystal Spikes", "ball": [1, 0], "goal": [5, 1], "magnets": [[2, 6], [6, 2], [4, 0], [1, 7]], "walls": [[0, 0], [4, 2], [2, 4], [1, 5], [4, 5], [6, 6]], "spikes": [[4, 1], [3, 8], [2, 1], [6, 3]], "par": 11, "limit": 19}, {"name": "Polar Vortex", "ball": [0, 4], "goal": [6, 8], "magnets": [[0, 8], [0, 1], [5, 3], [6, 5]], "walls": [[2, 6], [3, 6], [6, 7], [3, 5], [3, 8], [6, 4], [5, 5]], "spikes": [[5, 6], [6, 0], [3, 0], [2, 3]], "par": 10, "limit": 18}, {"name": "Final Field", "ball": [6, 6], "goal": [2, 8], "magnets": [[0, 6], [4, 4], [6, 7], [1, 4]], "walls": [[6, 0], [0, 0], [0, 2], [1, 7], [3, 6], [4, 6], [5, 6]], "spikes": [[1, 0], [2, 0], [0, 7], [0, 4], [2, 7]], "par": 9, "limit": 17}, {"name": "Master Magnet", "ball": [4, 0], "goal": [1, 8], "magnets": [[2, 5], [6, 5], [1, 4], [4, 2]], "walls": [[6, 3], [1, 0], [4, 6], [5, 7], [1, 6], [3, 3], [1, 2]], "spikes": [[5, 4], [3, 5], [6, 1], [3, 6], [6, 0]], "par": 10, "limit": 18}, {"name": "Neon Polarity", "ball": [4, 8], "goal": [0, 3], "magnets": [[0, 7], [3, 7], [2, 7], [4, 1]], "walls": [[5, 2], [4, 0], [4, 5], [6, 7], [1, 1], [1, 5], [3, 2], [2, 5]], "spikes": [[3, 0], [1, 4], [3, 1], [1, 6], [5, 7]], "par": 11, "limit": 19}, {"name": "Grand Brain Ring", "ball": [1, 7], "goal": [4, 1], "magnets": [[4, 6], [3, 5], [0, 0], [1, 4]], "walls": [[3, 7], [2, 8], [4, 7], [5, 1], [0, 1], [5, 7], [2, 6], [2, 3]], "spikes": [[0, 8], [3, 8], [4, 2], [5, 6], [4, 5]], "par": 11, "limit": 19}];
+
+/* ================= SAVE ================= */
+var SAVE_KEY="magnetPolarityBrain_v1";
+var save={unlocked:1,stars:[],coins:0,level:0,sound:true};
+try{ var raw=localStorage.getItem(SAVE_KEY); if(raw){ var p=JSON.parse(raw); if(p&&typeof p==="object") save=Object.assign(save,p); } }catch(e){}
+function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); }catch(e){} }
+
+/* ================= STATE ================= */
+var levelIdx=Math.min(Math.max(0,save.level|0),LEVELS.length-1);
+var lv=null, ball={x:0,y:0}, ballPx={x:0,y:0}, poles=[], selected=0, moves=0;
+var busy=false, won=false, hintMagnet=-1, hintUntil=0, particles=[], pulses=[];
+var anim=null; /* {fromX,fromY,toX,toY,t0,dur,onDone} */
+
+var $=function(id){return document.getElementById(id);};
+var canvas=$("board"), ctx=canvas.getContext("2d");
+var cell=40, pad=10, boardW=0, boardH=0;
+
+function key(x,y){return x+","+y;}
+function cellSet(list){ var s={}; list.forEach(function(c){s[key(c[0],c[1])]=true;}); return s; }
+var wallSet={}, spikeSet={}, magnetSet={};
+
+/* ================= AUDIO ================= */
+var audioCtx=null;
+function beep(freq,dur,type,vol){
+  if(!save.sound) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+
+/* ================= CORE LOGIC (pure, BFS-verified) ================= */
+function stepDest(bx,by,magnet,mode){
+  var dx=Math.sign(magnet[0]-bx), dy=Math.sign(magnet[1]-by);
+  var s=(mode==="A")?1:-1;
+  return {x:bx+s*dx, y:by+s*dy};
+}
+function destStatus(d){
+  if(d.x<0||d.y<0||d.x>=COLS||d.y>=ROWS) return "edge";
+  if(wallSet[key(d.x,d.y)]||magnetSet[key(d.x,d.y)]) return "blocked";
+  if(spikeSet[key(d.x,d.y)]) return "spike";
+  return "ok";
+}
+/* BFS shortest solution from a ball position; returns [{magnet,mode},...] or null */
+function solveFrom(bx,by){
+  var start=key(bx,by), goalK=key(lv.goal[0],lv.goal[1]);
+  if(start===goalK) return [];
+  var prev={}, act={}, q=[[bx,by]]; prev[start]=null;
+  while(q.length){
+    var cur=q.shift();
+    for(var i=0;i<lv.magnets.length;i++){
+      var modes=["A","R"];
+      for(var m=0;m<2;m++){
+        var d=stepDest(cur[0],cur[1],lv.magnets[i],modes[m]);
+        if(destStatus(d)!=="ok") continue;
+        var k=key(d.x,d.y);
+        if(k in prev) continue;
+        prev[k]=key(cur[0],cur[1]); act[k]={magnet:i,mode:modes[m]};
+        if(k===goalK){
+          var path=[], c=k;
+          while(prev[c]){ path.push(act[c]); c=prev[c]; }
+          return path.reverse();
+        }
+        q.push([d.x,d.y]);
+      }
+    }
+  }
+  return null;
+}
+
+/* ================= LEVEL FLOW ================= */
+function loadLevel(idx){
+  levelIdx=Math.max(0,Math.min(idx,LEVELS.length-1));
+  lv=LEVELS[levelIdx];
+  wallSet=cellSet(lv.walls); spikeSet=cellSet(lv.spikes); magnetSet=cellSet(lv.magnets);
+  ball={x:lv.ball[0],y:lv.ball[1]}; ballPx={x:ball.x,y:ball.y};
+  poles=lv.magnets.map(function(_,i){return i%2===0?"N":"S";});
+  selected=0; moves=0; busy=false; won=false; anim=null; particles=[]; pulses=[]; hintMagnet=-1;
+  save.level=levelIdx; persist();
+  updateHud();
+  setMsg("Tap a <b>&nbsp;magnet&nbsp;</b>, then ATTRACT or REPEL!");
+}
+function updateHud(){
+  $("levelPill").innerHTML="LEVEL "+(levelIdx+1)+" &#9656;";
+  $("levelName").textContent="Level "+(levelIdx+1)+" \u00B7 "+lv.name+" \u00B7 Par "+lv.par;
+  $("coinTxt").textContent=save.coins;
+  var st=save.stars[levelIdx]||0, html="";
+  for(var i=0;i<3;i++) html+='<span class="'+(i<st?"on":"off")+'">&#9733;</span>';
+  $("starsHud").innerHTML=html;
+  $("movesTxt").textContent="MOVES "+moves+"/"+lv.limit;
+  $("movesFill").style.width=Math.min(100,moves/lv.limit*100)+"%";
+}
+function setMsg(html){ $("msg").innerHTML=html; }
+function toast(html){ setMsg(html); }
+
+function applyForce(mode){
+  if(busy||won) return;
+  if(anyOverlayOpen()) return;
+  var magnet=lv.magnets[selected];
+  var d=stepDest(ball.x,ball.y,magnet,mode);
+  var st=destStatus(d);
+  poles[selected]=(mode==="A")?"N":"S"; /* flip the pole */
+  pulses.push({x:magnet[0],y:magnet[1],t0:performance.now(),color:mode==="A"?"239,68,68":"59,130,246"});
+  if(st==="blocked"||st==="edge"){
+    beep(160,.12,"square",.07);
+    if(navigator.vibrate) navigator.vibrate(35);
+    toast(st==="edge"?"The ball cannot leave the board!":"Blocked! Glass or a magnet is in the way.");
+    return; /* no move charged for a bump */
+  }
+  busy=true; moves++; updateHud();
+  beep(mode==="A"?520:340,.14,"sine",.13);
+  setTimeout(function(){beep(mode==="A"?780:240,.12,"sine",.09);},70);
+  anim={fromX:ball.x,fromY:ball.y,toX:d.x,toY:d.y,t0:performance.now(),dur:240,
+    onDone:function(){
+      ball={x:d.x,y:d.y}; ballPx={x:d.x,y:d.y}; busy=false;
+      if(st==="spike"){ onSpike(); return; }
+      if(ball.x===lv.goal[0]&&ball.y===lv.goal[1]){ onWin(); return; }
+      if(moves>=lv.limit){ onFail(); return; }
+      if(!solveFrom(ball.x,ball.y)) toast("No path from here! Tap &#8635; to restart.");
+      else toast(mode==="A"?"Pulled toward the <b>&nbsp;red pole&nbsp;</b>!":"Pushed away by the <b>&nbsp;blue pole&nbsp;</b>!");
+    }};
+}
+function onSpike(){
+  beep(120,.35,"sawtooth",.14);
+  if(navigator.vibrate) navigator.vibrate([70,50,120]);
+  burst(ball.x,ball.y,"239,68,68",26);
+  busy=true;
+  toast("&#9888; Spikes! The ball popped. Try again!");
+  setTimeout(function(){ loadLevel(levelIdx); toast("Watch the spikes! Plan the polarity first."); },850);
+}
+function onFail(){
+  beep(200,.3,"triangle",.12);
+  $("failTxt").textContent="You used all "+lv.limit+" moves. Par is "+lv.par+" - think about red pull and blue push, then try again!";
+  $("failOverlay").classList.add("show");
+}
+function onWin(){
+  won=true;
+  var stars=moves<=lv.par?3:(moves<=lv.par+3?2:1);
+  var prevStars=save.stars[levelIdx]||0;
+  if(stars>prevStars) save.stars[levelIdx]=stars;
+  var earned=20+stars*10;
+  save.coins+=earned;
+  if(levelIdx+2>save.unlocked) save.unlocked=Math.min(LEVELS.length,levelIdx+2);
+  persist(); updateHud();
+  burst(ball.x,ball.y,"251,191,36",36);
+  burst(ball.x,ball.y,"56,189,248",24);
+  beep(880,.16,"sine",.14); setTimeout(function(){beep(1174,.2,"sine",.14);},150);
+  setTimeout(function(){beep(1568,.26,"sine",.12);},320);
+  if(navigator.vibrate) navigator.vibrate([40,60,40]);
+  var html="";
+  for(var i=0;i<3;i++) html+='<span class="'+(i<stars?"on":"off")+'">&#9733;</span>';
+  $("winStars").innerHTML=html;
+  $("winTxt").innerHTML="Solved in <b>"+moves+"</b> moves (par "+lv.par+")<br>+"+earned+" coins";
+  $("nextBtn").style.display=(levelIdx>=LEVELS.length-1)?"none":"";
+  setTimeout(function(){ $("winOverlay").classList.add("show"); },450);
+  try{ if(window.AndroidAds&&window.AndroidAds.maybeInterstitial) window.AndroidAds.maybeInterstitial(); }catch(e){}
+}
+function burst(cx,cy,color,n){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2, sp=0.6+Math.random()*2.2;
+    particles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.8,life:1,color:color,r:2+Math.random()*3});
+  }
+}
+
+/* ================= HINT (rewarded ad bridge) ================= */
+var pendingHint=false;
+function grantHint(){
+  if(won) return;
+  var sol=solveFrom(ball.x,ball.y);
+  if(!sol||!sol.length){ toast("No path from here! Tap &#8635; to restart the level."); return; }
+  var step=sol[0];
+  selected=step.magnet; hintMagnet=step.magnet; hintUntil=performance.now()+3200;
+  var btn=step.mode==="A"?$("attractBtn"):$("repelBtn");
+  btn.classList.remove("glowHint"); void btn.offsetWidth; btn.classList.add("glowHint");
+  toast("Hint: magnet <b>&nbsp;"+(step.magnet+1)+"&nbsp;</b> then <b>&nbsp;"+(step.mode==="A"?"ATTRACT":"REPEL")+"&nbsp;</b> ("+sol.length+" moves to goal)");
+  beep(990,.15,"sine",.1);
+}
+window.onRewardEarned=function(){ if(pendingHint){ pendingHint=false; grantHint(); } };
+window.onRewardUnavailable=function(){
+  pendingHint=false;
+  toast("Hint ad is not available right now. Try again in a moment!");
+};
+$("hintBtn").addEventListener("click",function(){
+  if(busy||won||anyOverlayOpen()) return;
+  if(window.AndroidAds&&window.AndroidAds.showRewarded){
+    pendingHint=true;
+    try{ window.AndroidAds.showRewarded(); return; }catch(e){ pendingHint=false; }
+  }
+  grantHint(); /* web / offline fallback */
+});
+
+/* ================= INPUT ================= */
+function anyOverlayOpen(){ return !!document.querySelector(".overlay.show"); }
+function canvasPos(evt){
+  var r=canvas.getBoundingClientRect();
+  var cx=(evt.touches?evt.touches[0].clientX:evt.clientX)-r.left;
+  var cy=(evt.touches?evt.touches[0].clientY:evt.clientY)-r.top;
+  return {x:Math.floor((cx-pad)/cell), y:Math.floor((cy-pad)/cell)};
+}
+canvas.addEventListener("pointerdown",function(evt){
+  if(busy||won||anyOverlayOpen()) return;
+  var p=canvasPos(evt);
+  for(var i=0;i<lv.magnets.length;i++){
+    if(lv.magnets[i][0]===p.x&&lv.magnets[i][1]===p.y){
+      if(selected!==i){ selected=i; beep(660,.07,"sine",.07); }
+      toast("Magnet <b>&nbsp;"+(i+1)+"&nbsp;</b> selected &middot; pole "+(poles[i]==="N"?"<b>&nbsp;RED (N)&nbsp;</b>":"<b>&nbsp;BLUE (S)&nbsp;</b>"));
+      return;
+    }
+  }
+});
+$("attractBtn").addEventListener("click",function(){ applyForce("A"); });
+$("repelBtn").addEventListener("click",function(){ applyForce("R"); });
+$("restartBtn").addEventListener("click",function(){
+  if(busy) return; loadLevel(levelIdx); toast("Level restarted. Use <b>&nbsp;polarity&nbsp;</b> wisely!");
+});
+document.addEventListener("keydown",function(e){
+  if(anyOverlayOpen()) return;
+  if(e.key>="1"&&e.key<="9"){ var i=+e.key-1; if(i<lv.magnets.length) selected=i; }
+  else if(e.key==="a"||e.key==="A") applyForce("A");
+  else if(e.key==="r"||e.key==="R") applyForce("R");
+});
+
+/* ================= OVERLAYS / NAV ================= */
+function showOnly(id){
+  ["menuOverlay","howOverlay","levelsOverlay","pauseOverlay","winOverlay","failOverlay"].forEach(function(o){
+    $(o).classList.toggle("show",o===id);
+  });
+}
+function buildLevelGrid(){
+  var grid=$("levelGrid"); grid.innerHTML="";
+  var total=0; save.stars.forEach(function(s){total+=s||0;});
+  $("totalStarsTxt").innerHTML="Total stars: <b style='color:#fbbf24'>"+total+" / "+(LEVELS.length*3)+"</b>";
+  LEVELS.forEach(function(l,i){
+    var b=document.createElement("button");
+    var locked=i+1>save.unlocked;
+    b.className="lvBtn"+(locked?" locked":"")+(i===levelIdx?" current":"");
+    var st=save.stars[i]||0, stars="";
+    for(var s=0;s<3;s++) stars+=(s<st?"\u2605":"\u2606");
+    b.innerHTML=(locked?"&#128274;":(i+1))+"<small>"+(locked?"":stars)+"</small>";
+    if(!locked) b.addEventListener("click",function(){ showOnly(null); loadLevel(i); });
+    grid.appendChild(b);
+  });
+}
+$("playBtn").addEventListener("click",function(){ showOnly(null); loadLevel(levelIdx); });
+$("menuLevelsBtn").addEventListener("click",function(){ buildLevelGrid(); showOnly("levelsOverlay"); });
+$("menuHowBtn").addEventListener("click",function(){ showOnly("howOverlay"); });
+$("howCloseBtn").addEventListener("click",function(){ showOnly("menuOverlay"); });
+$("levelsCloseBtn").addEventListener("click",function(){ showOnly(null); });
+$("levelPill").addEventListener("click",function(){ buildLevelGrid(); showOnly("levelsOverlay"); });
+$("pauseBtn").addEventListener("click",function(){ if(!won) showOnly("pauseOverlay"); });
+$("resumeBtn").addEventListener("click",function(){ showOnly(null); });
+$("pauseRestartBtn").addEventListener("click",function(){ showOnly(null); loadLevel(levelIdx); });
+$("pauseLevelsBtn").addEventListener("click",function(){ buildLevelGrid(); showOnly("levelsOverlay"); });
+$("soundBtn").addEventListener("click",function(){
+  save.sound=!save.sound; persist();
+  $("soundBtn").textContent="SOUND: "+(save.sound?"ON":"OFF");
+  if(save.sound) beep(880,.12,"sine",.1);
+});
+$("nextBtn").addEventListener("click",function(){ showOnly(null); loadLevel(levelIdx+1); });
+$("winReplayBtn").addEventListener("click",function(){ showOnly(null); loadLevel(levelIdx); });
+$("winLevelsBtn").addEventListener("click",function(){ buildLevelGrid(); showOnly("levelsOverlay"); });
+$("failRetryBtn").addEventListener("click",function(){ showOnly(null); loadLevel(levelIdx); });
+$("failLevelsBtn").addEventListener("click",function(){ buildLevelGrid(); showOnly("levelsOverlay"); });
+$("soundBtn").textContent="SOUND: "+(save.sound?"ON":"OFF");
+
+/* ================= RENDERING ================= */
+function resize(){
+  var wrap=$("boardWrap"), r=wrap.getBoundingClientRect();
+  var availW=r.width, availH=r.height;
+  cell=Math.floor(Math.min((availW-pad*2)/COLS,(availH-pad*2)/ROWS));
+  cell=Math.max(30,cell);
+  boardW=cell*COLS+pad*2; boardH=cell*ROWS+pad*2;
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.style.width=boardW+"px"; canvas.style.height=boardH+"px";
+  canvas.width=boardW*dpr; canvas.height=boardH*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize",resize);
+function cx(x){return pad+x*cell+cell/2;}
+function cy(y){return pad+y*cell+cell/2;}
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawArrow(x1,y1,x2,y2,color,blocked){
+  var ang=Math.atan2(y2-y1,x2-x1), len=Math.hypot(x2-x1,y2-y1);
+  var ex=x1+Math.cos(ang)*(len-cell*0.30), ey=y1+Math.sin(ang)*(len-cell*0.30);
+  var sx=x1+Math.cos(ang)*cell*0.30, sy=y1+Math.sin(ang)*cell*0.30;
+  ctx.save();
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=3.5; ctx.lineCap="round";
+  ctx.setLineDash([6,5]); ctx.shadowColor=color; ctx.shadowBlur=8;
+  ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(ex+Math.cos(ang)*7,ey+Math.sin(ang)*7);
+  ctx.lineTo(ex+Math.cos(ang+2.55)*9,ey+Math.sin(ang+2.55)*9);
+  ctx.lineTo(ex+Math.cos(ang-2.55)*9,ey+Math.sin(ang-2.55)*9);
+  ctx.closePath(); ctx.fill();
+  if(blocked){
+    ctx.shadowBlur=0; ctx.strokeStyle="#f8fafc"; ctx.lineWidth=3;
+    var mx=(sx+ex)/2,my=(sy+ey)/2,s=6;
+    ctx.beginPath();
+    ctx.moveTo(mx-s,my-s);ctx.lineTo(mx+s,my+s);ctx.moveTo(mx+s,my-s);ctx.lineTo(mx-s,my+s);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawMagnet(mx,my,pole,isSel,idx,now){
+  var X=cx(mx),Y=cy(my),u=cell/52;
+  ctx.save(); ctx.translate(X,Y);
+  /* field rings */
+  if(isSel){
+    for(var rI=0;rI<2;rI++){
+      var rad=cell*(0.52+rI*0.17)+Math.sin(now/280+rI)*2;
+      ctx.beginPath(); ctx.arc(0,0,rad,0,Math.PI*2);
+      ctx.strokeStyle=rI===0?"rgba(248,113,113,.75)":"rgba(96,165,250,.7)";
+      ctx.lineWidth=2; ctx.setLineDash([5,6]); ctx.lineDashOffset=now/40*(rI?1:-1);
+      ctx.shadowColor=rI===0?"#ef4444":"#3b82f6"; ctx.shadowBlur=9; ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.shadowBlur=0;
+  }
+  if(hintMagnet===idx&&now<hintUntil){
+    ctx.beginPath(); ctx.arc(0,0,cell*0.62+Math.sin(now/120)*3,0,Math.PI*2);
+    ctx.strokeStyle="#fbbf24"; ctx.lineWidth=3.5; ctx.shadowColor="#f59e0b"; ctx.shadowBlur=16; ctx.stroke(); ctx.shadowBlur=0;
+  }
+  /* shadow */
+  ctx.beginPath(); ctx.ellipse(0,20*u,19*u,6*u,0,0,Math.PI*2); ctx.fillStyle="rgba(0,0,0,.45)"; ctx.fill();
+  /* U magnet: left leg + arc + right leg, colours flip with pole */
+  var leftRed=(pole==="N");
+  function leg(xOff,red){
+    var g=ctx.createLinearGradient(xOff-8*u,0,xOff+8*u,0);
+    if(red){g.addColorStop(0,"#7f1d1d");g.addColorStop(.35,"#ef4444");g.addColorStop(.55,"#fecaca");g.addColorStop(1,"#991b1b");}
+    else{g.addColorStop(0,"#172e7a");g.addColorStop(.35,"#3b82f6");g.addColorStop(.55,"#bfdbfe");g.addColorStop(1,"#1e3a8a");}
+    ctx.fillStyle=g;
+    rr(xOff-8*u,-4*u,16*u,24*u,3*u); ctx.fill();
+    /* silver tip */
+    var sg=ctx.createLinearGradient(xOff-8*u,0,xOff+8*u,0);
+    sg.addColorStop(0,"#64748b");sg.addColorStop(.45,"#f8fafc");sg.addColorStop(1,"#475569");
+    ctx.fillStyle=sg; rr(xOff-8*u,12*u,16*u,8*u,2*u); ctx.fill();
+    ctx.fillStyle="#1e293b"; ctx.font="1000 "+(9*u)+"px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(red?"N":"S",xOff,16.5*u);
+  }
+  /* arc top (two halves) */
+  ctx.lineWidth=16*u; ctx.lineCap="butt";
+  ctx.strokeStyle=leftRed?"#dc2626":"#2563eb";
+  ctx.beginPath(); ctx.arc(0,-4*u,13*u,Math.PI,Math.PI*1.5); ctx.stroke();
+  ctx.strokeStyle=leftRed?"#2563eb":"#dc2626";
+  ctx.beginPath(); ctx.arc(0,-4*u,13*u,Math.PI*1.5,Math.PI*2); ctx.stroke();
+  ctx.lineWidth=5*u; ctx.strokeStyle="rgba(255,255,255,.55)";
+  ctx.beginPath(); ctx.arc(0,-4*u,17*u,Math.PI*1.08,Math.PI*1.75); ctx.stroke();
+  leg(-13*u,leftRed); leg(13*u,!leftRed);
+  /* number badge */
+  ctx.beginPath(); ctx.arc(17*u,-19*u,9*u,0,Math.PI*2);
+  var bg=ctx.createRadialGradient(14*u,-22*u,1,17*u,-19*u,10*u);
+  bg.addColorStop(0,"#fef3c7"); bg.addColorStop(1,"#d97706");
+  ctx.fillStyle=bg; ctx.fill(); ctx.strokeStyle="#fff7ed"; ctx.lineWidth=1.6*u; ctx.stroke();
+  ctx.fillStyle="#451a03"; ctx.font="1000 "+(11*u)+"px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText(String(idx+1),17*u,-18.5*u);
+  ctx.restore();
+}
+function draw(now){
+  ctx.clearRect(0,0,boardW,boardH);
+  /* tiles */
+  for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++){
+    var px=pad+x*cell, py=pad+y*cell;
+    var g=ctx.createLinearGradient(px,py,px,py+cell);
+    if((x+y)%2===0){g.addColorStop(0,"rgba(59,72,190,.85)");g.addColorStop(1,"rgba(24,28,105,.9)");}
+    else{g.addColorStop(0,"rgba(76,45,160,.85)");g.addColorStop(1,"rgba(34,18,96,.9)");}
+    ctx.fillStyle=g; rr(px+1.5,py+1.5,cell-3,cell-3,9); ctx.fill();
+    ctx.strokeStyle="rgba(147,197,253,.28)"; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.10)"; rr(px+4,py+3,cell-8,cell*0.32,7); ctx.fill();
+  }
+  /* goal ring */
+  (function(){
+    var X=cx(lv.goal[0]),Y=cy(lv.goal[1]),pulse=1+Math.sin(now/300)*0.06;
+    ctx.save(); ctx.translate(X,Y); ctx.scale(pulse,pulse*0.92);
+    ctx.beginPath(); ctx.ellipse(0,cell*0.30,cell*0.30,cell*0.09,0,0,Math.PI*2);
+    ctx.fillStyle="rgba(8,145,178,.5)"; ctx.fill();
+    [0.36,0.27].forEach(function(r,i){
+      ctx.beginPath(); ctx.arc(0,0,cell*r,0,Math.PI*2);
+      ctx.strokeStyle=i===0?"#22d3ee":"#a5f3fc"; ctx.lineWidth=i===0?5:2.5;
+      ctx.shadowColor="#06b6d4"; ctx.shadowBlur=16; ctx.stroke();
+    });
+    ctx.shadowBlur=0; ctx.fillStyle="#fbbf24"; ctx.font="1000 "+(cell*0.34)+"px Arial";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.shadowColor="#f59e0b"; ctx.shadowBlur=12; ctx.fillText("\u2605",0,1);
+    ctx.restore();
+  })();
+  /* walls: glass blocks */
+  lv.walls.forEach(function(w){
+    var px=pad+w[0]*cell, py=pad+w[1]*cell, o=cell*0.10;
+    ctx.fillStyle="rgba(2,6,40,.55)"; rr(px+5,py+cell*0.72,cell-8,cell*0.2,8); ctx.fill();
+    var g=ctx.createLinearGradient(px,py,px+cell,py+cell);
+    g.addColorStop(0,"rgba(186,230,253,.95)");g.addColorStop(.45,"rgba(56,130,246,.85)");g.addColorStop(1,"rgba(30,27,120,.95)");
+    ctx.fillStyle=g; rr(px+4,py+7,cell-8,cell-11,9); ctx.fill();
+    ctx.fillStyle="rgba(224,242,254,.95)"; rr(px+4,py+3,cell-8,cell*0.30,8); ctx.fill();
+    ctx.strokeStyle="rgba(224,242,254,.9)"; ctx.lineWidth=1.6; rr(px+4,py+3,cell-8,cell-7,9); ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.75)";
+    ctx.beginPath(); ctx.moveTo(px+cell*0.22,py+cell*0.82); ctx.lineTo(px+cell*0.48,py+cell*0.34);
+    ctx.lineTo(px+cell*0.62,py+cell*0.34); ctx.lineTo(px+cell*0.38,py+cell*0.82); ctx.closePath(); ctx.fill();
+  });
+  /* spikes */
+  lv.spikes.forEach(function(s){
+    var px=pad+s[0]*cell, py=pad+s[1]*cell;
+    ctx.save();
+    ctx.shadowColor="#ef4444"; ctx.shadowBlur=10;
+    var bg=ctx.createLinearGradient(px,py+cell*0.72,px,py+cell);
+    bg.addColorStop(0,"#7f1d1d"); bg.addColorStop(1,"#dc2626");
+    ctx.fillStyle=bg; rr(px+4,py+cell*0.74,cell-8,cell*0.20,5); ctx.fill();
+    ctx.shadowBlur=0;
+    [0.24,0.5,0.76].forEach(function(f,i){
+      var bx=px+cell*f, top=py+cell*(i===1?0.14:0.30), base=py+cell*0.78, hw=cell*0.13;
+      var g=ctx.createLinearGradient(bx-hw,0,bx+hw,0);
+      g.addColorStop(0,"#334155");g.addColorStop(.45,"#f1f5f9");g.addColorStop(1,"#475569");
+      ctx.fillStyle=g;
+      ctx.beginPath(); ctx.moveTo(bx-hw,base); ctx.lineTo(bx,top); ctx.lineTo(bx+hw,base); ctx.closePath(); ctx.fill();
+    });
+    ctx.restore();
+  });
+  /* preview arrows for selected magnet */
+  if(!won&&!busy&&!anyOverlayOpen()){
+    var mag=lv.magnets[selected];
+    var dA=stepDest(ball.x,ball.y,mag,"A"), dR=stepDest(ball.x,ball.y,mag,"R");
+    var sA=destStatus(dA), sR=destStatus(dR);
+    if(!(dA.x===ball.x&&dA.y===ball.y))
+      drawArrow(cx(ball.x),cy(ball.y),cx(dA.x),cy(dA.y),sA==="spike"?"#fb923c":"#f87171",sA==="blocked"||sA==="edge");
+    if(!(dR.x===ball.x&&dR.y===ball.y))
+      drawArrow(cx(ball.x),cy(ball.y),cx(dR.x),cy(dR.y),sR==="spike"?"#fb923c":"#60a5fa",sR==="blocked"||sR==="edge");
+  }
+  /* magnets */
+  lv.magnets.forEach(function(m,i){ drawMagnet(m[0],m[1],poles[i],i===selected,i,now); });
+  /* pulses */
+  pulses=pulses.filter(function(p){return now-p.t0<520;});
+  pulses.forEach(function(p){
+    var t=(now-p.t0)/520;
+    ctx.beginPath(); ctx.arc(cx(p.x),cy(p.y),cell*(0.3+t*1.5),0,Math.PI*2);
+    ctx.strokeStyle="rgba("+p.color+","+(0.85*(1-t))+")"; ctx.lineWidth=3.5; ctx.stroke();
+  });
+  /* ball */
+  (function(){
+    var X=cx(ballPx.x),Y=cy(ballPx.y),R=cell*0.30;
+    ctx.beginPath(); ctx.ellipse(X,Y+R*0.92,R*0.95,R*0.32,0,0,Math.PI*2);
+    ctx.fillStyle="rgba(0,0,0,.5)"; ctx.fill();
+    var g=ctx.createRadialGradient(X-R*0.38,Y-R*0.42,R*0.08,X,Y,R*1.05);
+    g.addColorStop(0,"#ffffff");g.addColorStop(.32,"#e2e8f0");g.addColorStop(.62,"#94a3b8");g.addColorStop(.86,"#334155");g.addColorStop(1,"#0f172a");
+    ctx.beginPath(); ctx.arc(X,Y,R,0,Math.PI*2); ctx.fillStyle=g;
+    ctx.shadowColor="rgba(147,197,253,.9)"; ctx.shadowBlur=14; ctx.fill(); ctx.shadowBlur=0;
+    ctx.beginPath(); ctx.ellipse(X-R*0.36,Y-R*0.44,R*0.30,R*0.17,-0.6,0,Math.PI*2);
+    ctx.fillStyle="rgba(255,255,255,.95)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(X+R*0.34,Y+R*0.42,R*0.16,0,Math.PI*2);
+    ctx.fillStyle="rgba(125,211,252,.75)"; ctx.fill();
+  })();
+  /* particles */
+  particles=particles.filter(function(p){return p.life>0;});
+  particles.forEach(function(p){
+    p.x+=p.vx*0.045; p.y+=p.vy*0.045; p.vy+=0.05; p.life-=0.022;
+    ctx.beginPath(); ctx.arc(cx(p.x),cy(p.y),p.r,0,Math.PI*2);
+    ctx.fillStyle="rgba("+p.color+","+Math.max(0,p.life)+")";
+    ctx.shadowColor="rgba("+p.color+",1)"; ctx.shadowBlur=8; ctx.fill(); ctx.shadowBlur=0;
+  });
+}
+function frame(now){
+  if(anim){
+    var t=Math.min(1,(now-anim.t0)/anim.dur);
+    var e=1-Math.pow(1-t,3);
+    ballPx.x=anim.fromX+(anim.toX-anim.fromX)*e;
+    ballPx.y=anim.fromY+(anim.toY-anim.fromY)*e-Math.sin(t*Math.PI)*0.16; /* little hop */
+    if(Math.random()<0.75)
+      particles.push({x:ballPx.x,y:ballPx.y+0.18,vx:(Math.random()-.5)*.7,vy:Math.random()*.5,life:.65,
+        color:poles[selected]==="N"?"248,113,113":"96,165,250",r:1.6+Math.random()*2.2});
+    if(t>=1){ var done=anim.onDone; anim=null; done(); }
+  }
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+/* ================= BOOT ================= */
+loadLevel(levelIdx);
+resize();
+requestAnimationFrame(frame);
+setTimeout(resize,60);
+</script>
+</body>
+</html>

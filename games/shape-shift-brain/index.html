@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Shape Shift Brain</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Baloo 2","Comic Sans MS","Segoe UI Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(165deg,#2f7bff 0%,#5b6cff 30%,#9b5cff 62%,#e86bd8 85%,#ffb1d9 100%);
+    color:#1c2a6b;overflow:hidden;user-select:none;-webkit-user-select:none;
+  }
+  #app{position:relative;max-width:540px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;
+    padding:8px 14px 10px;gap:7px;overflow:hidden}
+  /* floating background shapes */
+  .bg{position:absolute;pointer-events:none;opacity:.35;z-index:0}
+  .bg.circ{border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff,#ff8ad8 55%,#c44dff)}
+  .bg.ring{border-radius:50%;border:14px solid #ff7ac8}
+  .bg.sq{border-radius:18%;background:linear-gradient(145deg,#b18cff,#6d4dff);transform:rotate(18deg)}
+  .bg.tri{width:0;height:0;border-left:34px solid transparent;border-right:34px solid transparent;border-bottom:58px solid #ffd23e;opacity:.5}
+  .bg.dot{border-radius:50%;background:#fff;opacity:.7}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-12px) rotate(var(--r,0deg))}}
+  .bg{animation:floaty 5s ease-in-out infinite}
+  #app>*:not(.bg){position:relative;z-index:1}
+
+  /* ---------- Title ---------- */
+  #title{text-align:center;line-height:.95;padding-top:2px}
+  #title h1{font-size:clamp(36px,9.5vw,54px);font-weight:900;letter-spacing:.5px}
+  #title .w1{color:#ffc21c;text-shadow:0 3px 0 #e07b00,0 6px 0 rgba(120,50,0,.35),0 8px 16px rgba(0,0,0,.35)}
+  #title .w2{color:#eaf7ff;text-shadow:0 3px 0 #2b7fe0,0 6px 0 rgba(10,60,140,.4),0 8px 16px rgba(0,0,0,.35)}
+  #title .w3{background:linear-gradient(180deg,#ff9ae2,#e044c8 60%,#9b2fe0);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(90,10,130,.55)) drop-shadow(0 7px 10px rgba(0,0,0,.3))}
+  #title .brain{font-size:.82em;vertical-align:.08em;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+  #subtitle{display:inline-block;margin-top:5px;background:linear-gradient(180deg,#ffffff,#dceaff);color:#2743b8;
+    font-weight:800;font-size:clamp(11px,3vw,14px);letter-spacing:1.6px;padding:4px 16px;border-radius:999px;
+    box-shadow:0 4px 10px rgba(20,30,120,.35),inset 0 2px 0 #fff}
+
+  /* ---------- HUD ---------- */
+  #hud{display:flex;align-items:center;gap:8px}
+  .hud-pill{display:flex;align-items:center;gap:7px;background:linear-gradient(180deg,#ffffff,#e3edff);
+    border-radius:999px;padding:5px 14px 5px 8px;box-shadow:0 5px 12px rgba(20,30,120,.35),inset 0 2px 0 #fff;min-height:46px}
+  #pauseBtn{width:46px;height:46px;flex:none;border:3px solid #fff;border-radius:50%;cursor:pointer;color:#fff;font-size:17px;font-weight:900;
+    background:radial-gradient(circle at 32% 28%,#9db8ff,#4a5cff 55%,#2b2fd6);box-shadow:0 5px 12px rgba(20,30,120,.45),inset 0 -4px 8px rgba(0,0,60,.35)}
+  #pauseBtn:active{transform:scale(.93)}
+  #levelPill{background:linear-gradient(135deg,#3f7bff,#7b3fe0);color:#fff;padding-right:16px}
+  #levelPill .shield{background:linear-gradient(180deg,#7fd4ff,#2b7fe0);border:2px solid #cfeaff;color:#fff;font-weight:900;
+    border-radius:10px 10px 14px 14px;padding:3px 8px;font-size:15px;box-shadow:inset 0 2px 0 rgba(255,255,255,.7)}
+  #levelPill .lab{font-size:12px;font-weight:700;opacity:.9;line-height:1}
+  #levelPill .num{font-size:22px;font-weight:900;line-height:1}
+  #timerPill{flex:1;justify-content:center}
+  #timerPill .clock{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:19px;color:#fff;
+    background:radial-gradient(circle at 32% 28%,#7fd4ff,#2b7fe0 60%,#1756b8);box-shadow:inset 0 -3px 6px rgba(0,0,80,.35)}
+  #timerText{font-size:24px;font-weight:900;color:#1c2a6b;font-variant-numeric:tabular-nums;min-width:66px;text-align:center}
+  #starsPill{font-size:26px;letter-spacing:2px;padding:5px 14px}
+  #starsPill .star{color:#ffc21c;text-shadow:0 2px 0 #e07b00,0 3px 6px rgba(0,0,0,.25);transition:all .3s}
+  #starsPill .star.off{color:#c3d2f2;text-shadow:none}
+
+  /* ---------- Board ---------- */
+  #boardWrap{flex:1;min-height:250px;background:linear-gradient(180deg,#ffffff,#dfeaff);border-radius:28px;padding:12px;
+    box-shadow:0 12px 28px rgba(20,30,120,.4),inset 0 3px 0 #fff;display:flex;flex-direction:column;gap:10px}
+  #board{flex:1;background:linear-gradient(160deg,#cfe4ff,#e8dcff 70%,#ffd9f2);border-radius:20px;
+    box-shadow:inset 0 4px 14px rgba(60,80,200,.35),inset 0 -2px 0 #fff;
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);padding:8px;gap:4px}
+  .hole{position:relative;border:none;background:transparent;cursor:pointer;display:grid;place-items:center;border-radius:18px;padding:2px}
+  .hole svg{width:min(100%,128px);height:auto;max-height:100%;overflow:visible;transition:transform .15s}
+  .hole .hole-shape{filter:drop-shadow(0 0 7px var(--c)) drop-shadow(0 6px 8px rgba(20,30,110,.35))}
+  .hole:active svg{transform:scale(.94)}
+  .hole.hinted{animation:hintPulse .45s ease-in-out 4}
+  @keyframes hintPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,62,0)}50%{box-shadow:0 0 0 6px rgba(255,210,62,.95),0 0 26px 8px rgba(255,210,62,.75);background:rgba(255,240,180,.55)}}
+  .hole .placed-shape{animation:popIn .45s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes popIn{0%{transform:scale(.3) rotate(-14deg)}100%{transform:scale(1) rotate(0)}}
+  .hole .tick{position:absolute;top:4px;right:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 32% 28%,#8dff9e,#22c55e 60%,#15803d);color:#fff;font-weight:900;font-size:15px;
+    border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);animation:popIn .4s .1s both}
+  .shake{animation:shake .45s}
+  @keyframes shake{0%,100%{transform:translateX(0)}18%{transform:translateX(-8px)}36%{transform:translateX(8px)}54%{transform:translateX(-6px)}72%{transform:translateX(6px)}90%{transform:translateX(-3px)}}
+
+  /* ---------- Tray ---------- */
+  #tray{background:linear-gradient(180deg,#ffffff,#e6efff);border-radius:20px;box-shadow:inset 0 3px 10px rgba(60,80,200,.25),inset 0 -2px 0 #fff;
+    display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:2px 6px;padding:8px 6px;min-height:96px}
+  .tray-item{position:relative;width:72px;height:80px;flex:none;border:none;background:transparent;cursor:pointer;border-radius:18px;
+    display:grid;place-items:center;transition:transform .15s}
+  #tray.many{flex-wrap:wrap}
+  #tray.many .tray-item{width:62px;height:64px}
+  .tray-item .shadow{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:52px;height:13px;border-radius:50%;
+    background:radial-gradient(ellipse,rgba(40,50,140,.35),transparent 70%)}
+  .tray-item svg{width:64px;height:64px;overflow:visible;filter:drop-shadow(0 6px 7px rgba(20,30,110,.35))}
+  #tray.many .tray-item svg{width:52px;height:52px}
+  .shape-rot{transition:transform .38s cubic-bezier(.3,1.4,.5,1);display:grid;place-items:center}
+  .tray-item.selected{transform:translateY(-9px) scale(1.1);background:rgba(255,240,180,.75);
+    box-shadow:0 0 0 3.5px #ffd23e,0 10px 18px rgba(180,120,0,.4)}
+  .tray-item.selected svg{filter:drop-shadow(0 0 10px rgba(255,210,62,.95)) drop-shadow(0 8px 8px rgba(20,30,110,.35))}
+  .tray-item .rot-badge{position:absolute;top:0;right:2px;font-size:15px;color:#7b3fe0;font-weight:900;
+    text-shadow:0 1px 0 #fff;animation:spinSlow 2.4s linear infinite}
+  @keyframes spinSlow{to{transform:rotate(360deg)}}
+  .tray-item.gone{visibility:hidden;pointer-events:none}
+  #tray.pulse{animation:trayPulse .4s ease-in-out 3}
+  @keyframes trayPulse{50%{box-shadow:0 0 0 5px rgba(255,210,62,.9),inset 0 3px 10px rgba(60,80,200,.25)}}
+
+  /* ---------- Controls ---------- */
+  #controls{display:flex;justify-content:space-around;align-items:flex-end;padding:0 6px}
+  .ctl{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;font-family:inherit}
+  .ctl .btn{position:relative;width:66px;height:66px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;
+    font-size:30px;color:#fff;box-shadow:0 7px 16px rgba(20,30,120,.45),inset 0 -6px 10px rgba(0,0,60,.3),inset 0 4px 8px rgba(255,255,255,.55);
+    transition:transform .12s}
+  .ctl:active .btn{transform:scale(.9)}
+  .ctl .cap{font-weight:900;font-size:16px;color:#22306e;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+  #hintBtn .btn{background:radial-gradient(circle at 32% 26%,#b6ff8d,#35d435 55%,#159947)}
+  #rotateBtn .btn{width:84px;height:84px;font-size:42px;background:radial-gradient(circle at 32% 26%,#c99aff,#7b3fe0 55%,#4a1fb8)}
+  #undoBtn .btn{background:radial-gradient(circle at 32% 26%,#ffe08d,#ff9d1c 55%,#e06a00)}
+  #hintBadge{position:absolute;top:-6px;right:-6px;min-width:26px;height:26px;padding:0 5px;border-radius:999px;
+    background:linear-gradient(180deg,#ff8a5c,#f0441e);border:2.5px solid #fff;color:#fff;font-size:14px;font-weight:900;
+    display:grid;place-items:center;box-shadow:0 3px 7px rgba(0,0,0,.3)}
+  .ctl:disabled{opacity:.45;cursor:default}
+  .spin-once{animation:spinOnce .45s ease}
+  @keyframes spinOnce{to{transform:rotate(360deg)}}
+
+  /* ---------- Progress + message ---------- */
+  #progressRow{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#ffffff,#e3edff);
+    border-radius:999px;padding:7px 8px 7px 12px;box-shadow:0 5px 12px rgba(20,30,120,.3),inset 0 2px 0 #fff}
+  #progressTrack{flex:1;height:20px;border-radius:999px;background:#c9d8f7;box-shadow:inset 0 3px 6px rgba(40,60,160,.4);overflow:hidden}
+  #progressFill{height:100%;width:0%;border-radius:999px;transition:width .5s cubic-bezier(.3,1.3,.5,1);
+    background:linear-gradient(90deg,#2bb3ff,#7b3fe0 60%,#ff5cc8);box-shadow:inset 0 3px 4px rgba(255,255,255,.6)}
+  #progressText{font-weight:900;font-size:17px;color:#22306e;white-space:nowrap;padding-right:6px}
+  #message{align-self:center;background:rgba(255,255,255,.92);color:#2743b8;font-weight:800;font-size:clamp(13.5px,3.8vw,16.5px);
+    padding:6px 18px;border-radius:999px;box-shadow:0 4px 10px rgba(20,30,120,.3);text-align:center;min-height:34px;
+    display:flex;align-items:center;transition:transform .15s}
+  #message.bump{transform:scale(1.06)}
+
+  /* ---------- Bottom nav ---------- */
+  #nav{display:flex;align-items:stretch;gap:8px;background:linear-gradient(180deg,rgba(255,255,255,.96),#dfeaff);
+    border-radius:24px 24px 18px 18px;padding:7px 12px;box-shadow:0 -4px 16px rgba(20,30,120,.3),inset 0 2px 0 #fff}
+  .nav-btn{flex:1;border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:800;font-size:14px;color:#5a6cae;
+    display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;border-radius:16px}
+  .nav-btn .ic{font-size:21px;line-height:1}
+  .nav-btn.active{background:linear-gradient(135deg,#4a7bff,#9b3fe0);color:#fff;box-shadow:0 5px 12px rgba(80,40,200,.45),inset 0 2px 0 rgba(255,255,255,.5)}
+  .nav-btn:active{transform:scale(.96)}
+
+  /* ---------- Overlay ---------- */
+  #overlay{position:fixed;inset:0;background:rgba(24,20,90,.55);backdrop-filter:blur(3px);z-index:50;
+    display:none;place-items:center;padding:22px}
+  #overlay.show{display:grid}
+  .card{background:linear-gradient(180deg,#ffffff,#e6efff);border-radius:30px;padding:28px 26px 24px;text-align:center;
+    max-width:400px;width:100%;box-shadow:0 24px 50px rgba(0,0,60,.5),inset 0 3px 0 #fff;animation:popIn .45s cubic-bezier(.2,1.5,.4,1)}
+  .card h2{font-size:34px;font-weight:900;color:#2743b8;margin-bottom:4px}
+  .card .big-stars{font-size:52px;letter-spacing:6px;margin:6px 0}
+  .card .big-stars .star{color:#ffc21c;text-shadow:0 3px 0 #e07b00,0 5px 10px rgba(0,0,0,.25);display:inline-block;animation:starPop .5s both}
+  .card .big-stars .star:nth-child(2){animation-delay:.15s}.card .big-stars .star:nth-child(3){animation-delay:.3s}
+  .card .big-stars .star.off{color:#c3d2f2;text-shadow:none}
+  @keyframes starPop{0%{transform:scale(0) rotate(-40deg)}100%{transform:scale(1) rotate(0)}}
+  .card p{font-size:17px;font-weight:700;color:#42519c;margin:4px 0 14px;line-height:1.45}
+  .card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .big-btn{border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:19px;color:#fff;
+    padding:14px 30px;border-radius:999px;background:linear-gradient(180deg,#5ce08d,#18b857);
+    box-shadow:0 7px 0 #0d7a3a,0 12px 20px rgba(0,90,40,.4),inset 0 3px 5px rgba(255,255,255,.6);transition:transform .1s}
+  .big-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #0d7a3a}
+  .big-btn.alt{background:linear-gradient(180deg,#9db8ff,#4a6cff);box-shadow:0 7px 0 #2b3fb8,0 12px 20px rgba(40,60,200,.4),inset 0 3px 5px rgba(255,255,255,.6)}
+  .big-btn.alt:active{box-shadow:0 2px 0 #2b3fb8}
+
+  .spark{position:absolute;width:9px;height:9px;border-radius:3px;pointer-events:none;z-index:5;animation:sparkFly .8s ease-out forwards}
+  @keyframes sparkFly{0%{transform:translate(0,0) scale(1) rotate(0);opacity:1}
+    100%{transform:translate(var(--dx),var(--dy)) scale(.2) rotate(220deg);opacity:0}}
+  .confetti{position:fixed;top:-16px;width:11px;height:16px;border-radius:3px;z-index:60;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(108vh) rotate(720deg)}}
+  @media (max-height:760px){
+    #title h1{font-size:34px}#subtitle{display:none}
+    .ctl .btn{width:56px;height:56px;font-size:25px}#rotateBtn .btn{width:70px;height:70px;font-size:35px}
+    #tray{min-height:82px}.tray-item{width:64px;height:68px}.tray-item svg{width:54px;height:54px}
+    #nav{display:none}
+  }
+</style>
+</head>
+<body>
+<!-- shared glossy gradients -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="g-triangle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ef1ff"/><stop offset=".55" stop-color="#19b6ff"/><stop offset="1" stop-color="#0b6fe0"/></linearGradient>
+  <linearGradient id="g-square" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd76e"/><stop offset=".55" stop-color="#ff9d1c"/><stop offset="1" stop-color="#e05e00"/></linearGradient>
+  <linearGradient id="g-circle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a6ff"/><stop offset=".55" stop-color="#9b3fe0"/><stop offset="1" stop-color="#5c1fb8"/></linearGradient>
+  <linearGradient id="g-pentagon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6ff9e"/><stop offset=".55" stop-color="#2ed65c"/><stop offset="1" stop-color="#0d9a44"/></linearGradient>
+  <linearGradient id="g-hexagon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb1e6"/><stop offset=".55" stop-color="#ff4fc3"/><stop offset="1" stop-color="#c2189a"/></linearGradient>
+  <linearGradient id="g-diamond" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".55" stop-color="#ffd21c"/><stop offset="1" stop-color="#e89a00"/></linearGradient>
+  <linearGradient id="g-star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6fff2"/><stop offset=".55" stop-color="#14d6c3"/><stop offset="1" stop-color="#0a8a9a"/></linearGradient>
+  <linearGradient id="g-heart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb1b1"/><stop offset=".55" stop-color="#ff4f6d"/><stop offset="1" stop-color="#c2183f"/></linearGradient>
+  <radialGradient id="g-hole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#2a3f8f"/><stop offset=".7" stop-color="#1a2a6e"/><stop offset="1" stop-color="#101c4e"/></radialGradient>
+</defs></svg>
+
+<div id="app">
+  <div class="bg sq" style="width:74px;height:74px;left:-30px;top:110px;--r:18deg"></div>
+  <div class="bg ring" style="width:84px;height:84px;right:-26px;top:84px"></div>
+  <div class="bg circ" style="width:56px;height:56px;right:-14px;top:430px;animation-delay:1s"></div>
+  <div class="bg circ" style="width:44px;height:44px;left:-16px;top:520px;animation-delay:2s;background:radial-gradient(circle at 32% 30%,#fff,#8dff9e 55%,#14b85c)"></div>
+  <div class="bg tri" style="left:16px;top:44px;--r:-14deg"></div>
+  <div class="bg dot" style="width:9px;height:9px;left:70px;top:190px"></div>
+  <div class="bg dot" style="width:7px;height:7px;right:88px;top:210px;animation-delay:.6s"></div>
+  <div class="bg dot" style="width:8px;height:8px;right:40px;top:640px;animation-delay:1.4s"></div>
+
+  <header id="title">
+    <h1><span class="w1">Shape</span> <span class="brain">🧠</span><br><span class="w2">Shift</span> <span class="w3">Brain</span></h1>
+    <span id="subtitle">💡 BRAIN TRAINING • LOGIC ✨</span>
+  </header>
+
+  <div id="hud">
+    <button id="pauseBtn" aria-label="Pause">❚❚</button>
+    <div class="hud-pill" id="levelPill">
+      <span class="shield" id="shieldNum">1</span>
+      <span><span class="lab">Level</span><br><span class="num" id="levelNum">1</span></span>
+    </div>
+    <div class="hud-pill" id="timerPill"><span class="clock">🕐</span><span id="timerText">00:00</span></div>
+    <div class="hud-pill" id="starsPill" aria-label="Stars"></div>
+  </div>
+
+  <main id="boardWrap">
+    <div id="board" aria-label="Shape board"></div>
+    <div id="tray" aria-label="Shape tray"></div>
+  </main>
+
+  <div id="controls">
+    <button class="ctl" id="hintBtn" aria-label="Hint">
+      <span class="btn">💡<span id="hintBadge">3</span></span><span class="cap">Hint</span>
+    </button>
+    <button class="ctl" id="rotateBtn" aria-label="Rotate selected shape">
+      <span class="btn" id="rotateIcon">⟳</span><span class="cap">Rotate</span>
+    </button>
+    <button class="ctl" id="undoBtn" aria-label="Undo">
+      <span class="btn">↩</span><span class="cap">Undo</span>
+    </button>
+  </div>
+
+  <div id="progressRow">
+    <div id="progressTrack"><div id="progressFill"></div></div>
+    <div id="progressText">0 / 6 placed</div>
+  </div>
+  <div id="message">👆 Tap a shape, rotate it, then tap its matching hole!</div>
+
+  <nav id="nav">
+    <button class="nav-btn" id="homeBtn"><span class="ic">🏠</span>Home</button>
+    <button class="nav-btn active" id="playBtn"><span class="ic">▶</span>Play</button>
+    <button class="nav-btn" id="trophyBtn"><span class="ic">🏆</span>Trophies</button>
+  </nav>
+</div>
+
+<div id="overlay"><div class="card" id="overlayCard"></div></div>
+
+<script>
+"use strict";
+/* ============ Shape definitions ============ */
+const SHAPES = {
+  triangle:{name:"Triangle", color:"#19b6ff", step:60, sym:120,
+    body:'<path d="M50 7 L93 85 L7 85 Z"/>'},
+  square:  {name:"Square",   color:"#ff9d1c", step:45, sym:90,
+    body:'<rect x="13" y="13" width="74" height="74" rx="15"/>'},
+  circle:  {name:"Circle",   color:"#9b3fe0", step:45, sym:360,
+    body:'<circle cx="50" cy="50" r="41"/>'},
+  pentagon:{name:"Pentagon", color:"#2ed65c", step:36, sym:72,
+    body:'<path d="M50 5 L94 38 L77 91 L23 91 L6 38 Z"/>'},
+  hexagon: {name:"Hexagon",  color:"#ff4fc3", step:30, sym:60,
+    body:'<path d="M28 9 L72 9 L95 50 L72 91 L28 91 L5 50 Z"/>'},
+  diamond: {name:"Diamond",  color:"#ffd21c", step:45, sym:180,
+    body:'<path d="M50 3 L83 50 L50 97 L17 50 Z"/>'},
+  star:    {name:"Star",     color:"#14d6c3", step:45, sym:360, decoy:true,
+    body:'<path d="M50 4 L61 37 L96 37 L68 58 L78 92 L50 71 L22 92 L32 58 L4 37 L39 37 Z"/>'},
+  heart:   {name:"Heart",    color:"#ff4f6d", step:45, sym:360, decoy:true,
+    body:'<path d="M50 90 C20 64 7 47 7 31 C7 16 18 7 31 7 C41 7 48 13 50 20 C52 13 59 7 69 7 C82 7 93 16 93 31 C93 47 80 64 50 90 Z"/>'}
+};
+const BOARD_SHAPES = ["triangle","square","circle","pentagon","hexagon","diamond"];
+
+function shapeSVG(type, mode){
+  const s = SHAPES[type];
+  if(mode === "hole"){
+    return '<svg viewBox="0 0 100 100" class="hole-shape" aria-hidden="true"><g fill="url(#g-hole)" stroke="'+s.color+
+      '" stroke-width="5.5" stroke-linejoin="round">'+s.body+'</g></svg>';
+  }
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="url(#g-'+type+')" stroke="rgba(255,255,255,.85)" '+
+    'stroke-width="3" stroke-linejoin="round">'+s.body+'</g>'+
+    '<ellipse cx="36" cy="27" rx="17" ry="9" fill="rgba(255,255,255,.55)" transform="rotate(-24 36 27)"/>'+
+    '<circle cx="30" cy="22" r="4.5" fill="rgba(255,255,255,.9)"/></svg>';
+}
+
+/* ============ State ============ */
+let level=1, seconds=0, timerId=null, mistakes=0, hintsLeft=3, hintsUsed=0;
+let selected=null, placed=new Set(), rotations={}, history=[], paused=false, finished=false;
+let trayOrder=[], holeOrder=[];
+const $=id=>document.getElementById(id);
+const boardEl=$("board"), trayEl=$("tray"), msgEl=$("message");
+
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){ return null; } }
+let totalStars=parseInt(store("ssb-stars")||"0",10)||0;
+let highestDone=parseInt(store("ssb-highest")||"0",10)||0;
+
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+/* Which shapes start rotated wrong, per level (more rotations + decoys as levels rise) */
+function levelSetup(lv){
+  const wrong={};
+  if(lv>=1){ wrong.triangle=60; wrong.diamond=135; }
+  if(lv>=2){ wrong.pentagon=36; wrong.square=45; }
+  if(lv>=3){ wrong.hexagon=30; wrong.diamond=90; }
+  if(lv>=4){ wrong.triangle=60; wrong.pentagon=36; wrong.square=45; wrong.hexagon=30; wrong.diamond=90; }
+  const decoys = lv>=5 ? ["star","heart"] : (lv>=4 ? ["star"] : []);
+  return {wrong, decoys, shuffleHoles: lv>=5};
+}
+
+function startLevel(lv){
+  level=lv; seconds=0; mistakes=0; hintsLeft=3; hintsUsed=0;
+  selected=null; placed=new Set(); history=[]; paused=false; finished=false;
+  const cfg=levelSetup(lv);
+  rotations={};
+  BOARD_SHAPES.concat(cfg.decoys).forEach(t=>{ rotations[t]=cfg.wrong[t]||0; });
+  holeOrder = cfg.shuffleHoles ? shuffle(BOARD_SHAPES) : BOARD_SHAPES.slice();
+  trayOrder = lv===1
+    ? ["square","diamond","circle","triangle","hexagon","pentagon"]
+    : shuffle(BOARD_SHAPES.concat(cfg.decoys));
+  $("levelNum").textContent=lv; $("shieldNum").textContent=lv;
+  $("hintBadge").textContent=hintsLeft;
+  hideOverlay(); render(); updateTimer(); updateStars(); updateProgress();
+  say(lv===1 ? "👆 Tap a shape, rotate it, then tap its matching hole!"
+             : "⭐ Level "+lv+" — more shapes are twisted. You can do it!");
+  clearInterval(timerId);
+  timerId=setInterval(()=>{ if(!paused && !finished){ seconds++; updateTimer(); updateStars(); } },1000);
+}
+
+function render(){
+  boardEl.innerHTML="";
+  holeOrder.forEach(type=>{
+    const b=document.createElement("button");
+    b.className="hole"; b.dataset.type=type;
+    b.style.setProperty("--c",SHAPES[type].color);
+    b.setAttribute("aria-label",SHAPES[type].name+" hole");
+    if(placed.has(type)){
+      b.innerHTML='<span class="placed-shape" style="display:grid;place-items:center;width:100%">'+shapeSVG(type,"solid")+'</span><span class="tick">✓</span>';
+      b.querySelector("svg").style.width="min(100%,128px)";
+    }else{
+      b.innerHTML=shapeSVG(type,"hole");
+    }
+    b.addEventListener("click",()=>tapHole(type,b));
+    boardEl.appendChild(b);
+  });
+  trayEl.innerHTML="";
+  trayEl.classList.toggle("many",trayOrder.length>6);
+  trayOrder.forEach(type=>{
+    const b=document.createElement("button");
+    b.className="tray-item"+(placed.has(type)?" gone":"")+(selected===type?" selected":"");
+    b.dataset.type=type;
+    b.setAttribute("aria-label",SHAPES[type].name+" shape");
+    const needsTurn=!orientationOK(type);
+    b.innerHTML='<span class="shadow"></span><span class="shape-rot" style="transform:rotate('+rotations[type]+'deg)">'+
+      shapeSVG(type,"solid")+'</span>'+(needsTurn&&!placed.has(type)?'<span class="rot-badge">⟳</span>':"");
+    b.addEventListener("click",()=>selectShape(type));
+    b.addEventListener("dblclick",e=>{e.preventDefault(); selectShape(type); rotateSelected();});
+    trayEl.appendChild(b);
+  });
+  $("undoBtn").disabled = history.length===0;
+}
+
+function orientationOK(type){
+  if(type==="circle") return true;
+  const sym=SHAPES[type].sym;
+  const r=((rotations[type]%sym)+sym)%sym;
+  return r<=8 || sym-r<=8;               /* within tolerance of the hole */
+}
+function starCount(){
+  let s=3;
+  if(mistakes>=3||hintsUsed>=2||seconds>90) s=2;
+  if(mistakes>=6||seconds>150) s=1;
+  return s;
+}
+function updateStars(){
+  const n=starCount();
+  $("starsPill").innerHTML=[1,2,3].map(i=>'<span class="star'+(i<=n?"":" off")+'">★</span>').join("");
+}
+function updateTimer(){
+  const m=String(Math.floor(seconds/60)).padStart(2,"0"), s=String(seconds%60).padStart(2,"0");
+  $("timerText").textContent=m+":"+s;
+}
+function updateProgress(){
+  $("progressText").textContent=placed.size+" / 6 placed";
+  $("progressFill").style.width=(placed.size/6*100)+"%";
+}
+function say(text){
+  msgEl.textContent=text;
+  msgEl.classList.remove("bump"); void msgEl.offsetWidth; msgEl.classList.add("bump");
+}
+function shakeEl(el){ if(!el) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+function trayElOf(type){ return trayEl.querySelector('[data-type="'+type+'"]'); }
+function holeElOf(type){ return boardEl.querySelector('[data-type="'+type+'"]'); }
+
+/* ============ Sound (tiny, no files) ============ */
+let audioCtx=null;
+function beep(freq,dur,type,delay){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const t=audioCtx.currentTime+(delay||0), o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(.16,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+const sndSelect=()=>beep(660,.09,"sine");
+const sndRotate=()=>{beep(440,.08,"triangle");beep(720,.1,"triangle",.06);};
+const sndWrong =()=>beep(165,.22,"sawtooth");
+const sndPlace =()=>{beep(784,.12,"sine");beep(1047,.18,"sine",.09);};
+const sndWin   =()=>[523,659,784,1047,1319].forEach((f,i)=>beep(f,.22,"triangle",i*.11));
+
+/* ============ Gameplay ============ */
+function selectShape(type){
+  if(paused||finished||placed.has(type)) return;
+  selected=type; sndSelect(); render();
+  say(orientationOK(type)
+    ? "✨ "+SHAPES[type].name+" selected — now tap its matching hole!"
+    : "⟳ The "+SHAPES[type].name+" is twisted — tap Rotate to straighten it!");
+}
+
+function rotateSelected(){
+  if(paused||finished) return;
+  if(!selected){
+    say("👆 First tap a shape in the tray, then Rotate!");
+    trayEl.classList.remove("pulse"); void trayEl.offsetWidth; trayEl.classList.add("pulse");
+    return;
+  }
+  history.push({kind:"rotate",type:selected,prev:rotations[selected]});
+  rotations[selected]+=SHAPES[selected].step;
+  sndRotate();
+  const icon=$("rotateIcon"); icon.classList.remove("spin-once"); void icon.offsetWidth; icon.classList.add("spin-once");
+  render();
+  say(orientationOK(selected)
+    ? "✅ Perfect angle! Now tap the "+SHAPES[selected].name+" hole."
+    : "⟳ Keep rotating the "+SHAPES[selected].name+" until it matches the hole.");
+}
+
+function tapHole(type,holeBtn){
+  if(paused||finished) return;
+  if(placed.has(type)){ say("✅ The "+SHAPES[type].name+" is already placed!"); return; }
+  if(!selected){
+    say("👆 Tap a shape in the tray first!");
+    trayEl.classList.remove("pulse"); void trayEl.offsetWidth; trayEl.classList.add("pulse");
+    return;
+  }
+  const sel=selected;
+  if(SHAPES[sel].decoy){
+    mistakes++; sndWrong(); shakeEl(holeBtn); shakeEl(trayElOf(sel)); updateStars();
+    say("🙈 The "+SHAPES[sel].name+" has no hole — it's a decoy!");
+    return;
+  }
+  if(sel!==type){
+    mistakes++; sndWrong(); shakeEl(holeBtn); shakeEl(trayElOf(sel)); updateStars();
+    say("❌ That's the "+SHAPES[type].name+" hole. Find the "+SHAPES[sel].name+" hole!");
+    return;
+  }
+  if(!orientationOK(sel)){
+    mistakes++; sndWrong(); shakeEl(holeBtn); shakeEl(trayElOf(sel)); updateStars();
+    say("⟳ Right hole, wrong angle! Rotate the "+SHAPES[sel].name+" first.");
+    return;
+  }
+  /* place it */
+  history.push({kind:"place",type:sel});
+  placed.add(sel); selected=null; sndPlace(); render(); updateProgress();
+  sparkle(holeElOf(type),SHAPES[type].color);
+  if(placed.size>=6){ winLevel(); }
+  else say("🎉 "+SHAPES[sel].name+" placed! "+(6-placed.size)+" to go.");
+}
+
+function sparkle(anchor,color){
+  if(!anchor) return;
+  const colors=[color,"#ffd23e","#ff5cc8","#2bb3ff","#5ce08d"];
+  for(let i=0;i<14;i++){
+    const s=document.createElement("span"); s.className="spark";
+    const ang=Math.random()*Math.PI*2, dist=46+Math.random()*52;
+    s.style.left="50%"; s.style.top="50%";
+    s.style.background=colors[i%colors.length];
+    s.style.setProperty("--dx",Math.cos(ang)*dist+"px");
+    s.style.setProperty("--dy",Math.sin(ang)*dist+"px");
+    anchor.appendChild(s); setTimeout(()=>s.remove(),850);
+  }
+}
+
+function useHint(){
+  if(paused||finished) return;
+  if(hintsLeft<=0){ say("💡 No hints left this level — trust your brain!"); sndWrong(); return; }
+  let type=selected;
+  if(!type||SHAPES[type].decoy||placed.has(type)){
+    type=BOARD_SHAPES.find(t=>!placed.has(t));
+    if(!type) return;
+    selected=type; render();
+  }
+  hintsLeft--; hintsUsed++; $("hintBadge").textContent=hintsLeft; updateStars();
+  beep(988,.14,"sine"); beep(1319,.16,"sine",.1);
+  const hole=holeElOf(type);
+  hole.classList.remove("hinted"); void hole.offsetWidth; hole.classList.add("hinted");
+  setTimeout(()=>hole.classList.remove("hinted"),1900);
+  say(orientationOK(type)
+    ? "💡 The "+SHAPES[type].name+" goes in the glowing hole!"
+    : "💡 The "+SHAPES[type].name+" goes there — but rotate it first!");
+}
+
+function undo(){
+  if(paused||finished||history.length===0) return;
+  const last=history.pop();
+  if(last.kind==="place"){
+    placed.delete(last.type); selected=last.type;
+    say("↩ "+SHAPES[last.type].name+" taken back out.");
+  }else{
+    rotations[last.type]=last.prev; selected=last.type;
+    say("↩ Rotation undone.");
+  }
+  beep(520,.1,"triangle"); render(); updateProgress();
+}
+
+function winLevel(){
+  finished=true; sndWin(); confetti();
+  const stars=starCount();
+  if(level>highestDone){ highestDone=level; totalStars+=stars;
+    store("ssb-highest",String(highestDone)); store("ssb-stars",String(totalStars)); }
+  try{ if(window.AndroidAds && AndroidAds.maybeInterstitial) AndroidAds.maybeInterstitial(); }catch(e){}
+  const m=String(Math.floor(seconds/60)).padStart(2,"0"), s=String(seconds%60).padStart(2,"0");
+  setTimeout(()=>{
+    showOverlay(
+      '<h2>🎉 Level '+level+' Complete!</h2>'+
+      '<div class="big-stars">'+[1,2,3].map(i=>'<span class="star'+(i<=stars?"":" off")+'">★</span>').join("")+'</div>'+
+      '<p>⏱ Time <b>'+m+":"+s+'</b> &nbsp;•&nbsp; ❌ Mistakes <b>'+mistakes+'</b><br>'+
+      (stars===3?"🧠 Brilliant brain work!":stars===2?"👏 Great job, keep going!":"💪 You did it — try for 3 stars!")+'</p>'+
+      '<div class="row"><button class="big-btn alt" id="ovReplay">↻ Replay</button>'+
+      '<button class="big-btn" id="ovNext">Next Level ▶</button></div>');
+    $("ovNext").addEventListener("click",()=>startLevel(level+1));
+    $("ovReplay").addEventListener("click",()=>startLevel(level));
+  },650);
+}
+
+function confetti(){
+  const colors=["#ffd23e","#ff5cc8","#2bb3ff","#5ce08d","#ff9d1c","#9b3fe0"];
+  for(let i=0;i<70;i++){
+    const c=document.createElement("span"); c.className="confetti";
+    c.style.left=Math.random()*100+"vw";
+    c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(1.6+Math.random()*1.6)+"s";
+    c.style.animationDelay=(Math.random()*.5)+"s";
+    if(i%3===0) c.style.borderRadius="50%";
+    document.body.appendChild(c); setTimeout(()=>c.remove(),4200);
+  }
+}
+
+/* ============ Overlay / nav ============ */
+function showOverlay(html){ $("overlayCard").innerHTML=html; $("overlay").classList.add("show"); }
+function hideOverlay(){ $("overlay").classList.remove("show"); }
+
+$("pauseBtn").addEventListener("click",()=>{
+  if(finished) return;
+  paused=true;
+  showOverlay('<h2>⏸ Paused</h2><p>Level '+level+' • '+placed.size+' / 6 placed<br>Take a breath, brain hero!</p>'+
+    '<div class="row"><button class="big-btn alt" id="ovRestart">↻ Restart</button>'+
+    '<button class="big-btn" id="ovResume">▶ Resume</button></div>');
+  $("ovResume").addEventListener("click",()=>{ paused=false; hideOverlay(); });
+  $("ovRestart").addEventListener("click",()=>startLevel(level));
+});
+$("homeBtn").addEventListener("click",()=>startLevel(1));
+$("playBtn").addEventListener("click",()=>{ hideOverlay(); paused=false; say("▶ Keep going — "+(6-placed.size)+" shapes to place!"); });
+$("trophyBtn").addEventListener("click",()=>{
+  paused=true;
+  showOverlay('<h2>🏆 Trophies</h2><div class="big-stars"><span class="star">★</span></div>'+
+    '<p>Total stars: <b>'+totalStars+'</b><br>Levels completed: <b>'+highestDone+'</b><br>'+
+    (highestDone===0?"Finish Level 1 to earn your first stars!":"Amazing brain training!")+'</p>'+
+    '<div class="row"><button class="big-btn" id="ovClose">▶ Keep Playing</button></div>');
+  $("ovClose").addEventListener("click",()=>{ paused=false; hideOverlay(); });
+});
+$("hintBtn").addEventListener("click",useHint);
+$("rotateBtn").addEventListener("click",rotateSelected);
+$("undoBtn").addEventListener("click",undo);
+document.addEventListener("keydown",e=>{
+  const k=e.key.toLowerCase();
+  if(k==="r") rotateSelected(); else if(k==="h") useHint(); else if(k==="u") undo();
+});
+
+startLevel(1);
+</script>
+</body>
+</html>

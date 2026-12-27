@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Gear Clock Brain</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#fff;overflow:hidden;
+ background:radial-gradient(120% 70% at 50% 0%,#2b1a7a 0%,#14104d 42%,#070733 78%,#04041f 100%)}
+#app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 14px calc(10px + env(safe-area-inset-bottom));position:relative}
+.bggear{position:absolute;opacity:.13;pointer-events:none;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinR{to{transform:rotate(-360deg)}}
+/* top bar */
+#topbar{display:flex;justify-content:space-between;align-items:center;z-index:3}
+.pillbtn{width:44px;height:44px;border-radius:50%;border:2px solid #f5b921;cursor:pointer;color:#fff;font-size:19px;font-weight:900;
+ background:radial-gradient(circle at 32% 28%,#3d6fe0,#122a6e 70%);box-shadow:0 4px 10px rgba(0,0,0,.5),inset 0 2px 3px rgba(255,255,255,.45)}
+.pillbtn:active{transform:scale(.93)}
+#levelPill{display:flex;align-items:center;gap:8px;border:2px solid #f5b921;border-radius:999px;padding:4px 14px 4px 10px;
+ background:linear-gradient(180deg,#1c2f7d,#0a1440);box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 1px 2px rgba(255,255,255,.4)}
+#levelPill .lv{font-size:10px;letter-spacing:1px;color:#7fe7ff;font-weight:800;line-height:1}
+#levelPill .ln{font-size:20px;font-weight:900;line-height:1}
+#levelPill .stars{font-size:19px;letter-spacing:2px;color:#5a4a1a}
+#levelPill .stars .on{color:#ffd83d;text-shadow:0 0 8px rgba(255,200,0,.8)}
+/* title */
+h1{text-align:center;font-size:clamp(34px,10.5vw,50px);font-weight:900;letter-spacing:.5px;line-height:1.02;z-index:3;
+ filter:drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+h1 .w{color:#fff;text-shadow:0 2px 0 #7fb2ff}
+h1 .g{background:linear-gradient(180deg,#fff3b0,#ffc21f 55%,#e07b00);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 .p{background:linear-gradient(180deg,#ffd1e8,#ff5da2 55%,#c2187a);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* target row */
+#targetRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;z-index:3}
+.sideBtns{display:flex;gap:10px}
+.roundWrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+.roundWrap span{font-size:10px;font-weight:900;letter-spacing:1px;background:#0a1440;border:1.5px solid #f5b921;border-radius:6px;padding:1px 7px}
+.roundBtn{width:52px;height:52px;border-radius:50%;border:2.5px solid #ffd83d;cursor:pointer;font-size:24px;color:#fff;
+ box-shadow:0 5px 12px rgba(0,0,0,.55),inset 0 3px 5px rgba(255,255,255,.5),inset 0 -6px 10px rgba(0,0,0,.35)}
+.roundBtn:active{transform:scale(.92)}
+#hintBtn{background:radial-gradient(circle at 32% 28%,#5aa2ff,#1245b8 72%)}
+#restartBtn{background:radial-gradient(circle at 32% 28%,#ffb199,#e63b1e 72%)}
+#targetPill{display:flex;align-items:center;gap:10px;border:2.5px solid #f5b921;border-radius:18px;padding:6px 16px 6px 8px;
+ background:linear-gradient(180deg,#1c2f7d,#081038);box-shadow:0 5px 14px rgba(0,0,0,.55),inset 0 1px 2px rgba(255,255,255,.4)}
+#targetPill .mini{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#e8e2d2);border:4px solid #f5b921;position:relative;flex:none}
+#targetPill .mini i{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;background:#333;border-radius:3px}
+#targetPill .mini .mh{width:4px;height:11px;margin-left:-2px}
+#targetPill .mini .mm{width:3px;height:15px;margin-left:-1.5px}
+#targetPill .tt{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#37e0ff;line-height:1.1}
+#targetTime{font-size:32px;font-weight:900;line-height:1}
+/* clock stage */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;z-index:2}
+.deco{position:absolute;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+#clock{position:relative;width:min(66vw,300px);aspect-ratio:1;border-radius:50%;z-index:2;
+ background:radial-gradient(circle at 38% 32%,#ffffff,#f3ecdb 62%,#ddd2b8);
+ border:14px solid transparent;
+ background-clip:padding-box;
+ box-shadow:0 0 0 5px #b97a00,0 0 0 14px #f5b921,0 0 0 17px #8a5a00,0 18px 34px rgba(0,0,0,.6),inset 0 6px 18px rgba(0,0,0,.15)}
+#clock .num{position:absolute;font-weight:900;color:#3a332a;font-size:clamp(20px,6vw,28px);transform:translate(-50%,-50%)}
+#clock .dot{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe98a,#d9930d);transform:translate(-50%,-50%)}
+.hand{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;border-radius:99px;z-index:3;
+ transition:transform .55s cubic-bezier(.34,1.35,.5,1)}
+#hourHand{width:11px;height:27%;margin-left:-5.5px;background:linear-gradient(90deg,#6b4a00,#2e2000 55%,#8a6200);box-shadow:0 2px 5px rgba(0,0,0,.4)}
+#minHand{width:8px;height:40%;margin-left:-4px;background:linear-gradient(90deg,#8a6200,#3a2a00 55%,#a87c10);box-shadow:0 2px 5px rgba(0,0,0,.4)}
+#hub{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;z-index:4;
+ background:radial-gradient(circle at 35% 30%,#bfe9ff,#1e9be0 45%,#075a9e);border:4px solid #b97a00;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#nowPill{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap;
+ background:rgba(8,16,56,.88);border:2px solid #f5b921;border-radius:999px;padding:4px 16px;font-weight:900;font-size:15px}
+#nowPill b{color:#37e0ff}
+/* gear buttons */
+#gearRow{display:flex;justify-content:space-around;align-items:flex-end;gap:6px;z-index:3;margin-top:4px}
+.gearBtn{background:none;border:none;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:1px;padding:0}
+.gearBtn .gwrap{transition:transform .5s cubic-bezier(.3,1.3,.5,1);filter:drop-shadow(0 7px 9px rgba(0,0,0,.55))}
+.gearBtn:active .gwrap{transform:scale(.94)}
+.gearBtn .gname{font-weight:900;font-size:14px;letter-spacing:.5px;text-shadow:0 2px 3px rgba(0,0,0,.7)}
+.gearBtn .geff{font-size:12px;font-weight:800;background:rgba(8,16,56,.85);border:1.5px solid rgba(255,216,61,.75);border-radius:999px;padding:1px 10px}
+.gearBtn.hintGlow .gwrap{animation:glow .55s ease-in-out 6 alternate}
+@keyframes glow{from{filter:drop-shadow(0 0 4px #fff)}to{filter:drop-shadow(0 0 26px #ffd83d) brightness(1.35)}}
+/* message + moves */
+#msg{text-align:center;min-height:24px;font-weight:800;font-size:15px;margin-top:6px;z-index:3;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+#msg b{color:#37e0ff}
+#movesRow{display:flex;align-items:center;gap:12px;z-index:3}
+#movesBox{flex:1;border:2px solid #2b4bd8;border-radius:16px;padding:6px 14px 8px;background:linear-gradient(180deg,#16256b,#081038);
+ box-shadow:inset 0 1px 2px rgba(255,255,255,.3),0 5px 12px rgba(0,0,0,.5)}
+#movesTop{display:flex;justify-content:space-between;align-items:baseline}
+#movesTop .ml{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#37e0ff}
+#movesTop .mv{font-size:21px;font-weight:900}
+#movesTop .mv small{color:#9db4ff;font-size:15px}
+#bar{height:16px;border-radius:99px;background:#0a1440;border:2px solid #f5b921;overflow:hidden;margin-top:3px}
+#barFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#19c8e8,#37e08a);transition:width .35s ease}
+#barFill.over{background:linear-gradient(90deg,#ffb01f,#ff5d3a)}
+#checkWrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+#checkBtn{width:72px;height:72px;border-radius:50%;border:4px solid #ffd83d;cursor:pointer;color:#fff;font-size:36px;font-weight:900;
+ background:radial-gradient(circle at 32% 26%,#b6ff9e,#2fbf2f 55%,#128a1e);
+ box-shadow:0 7px 16px rgba(0,0,0,.55),inset 0 4px 7px rgba(255,255,255,.55),inset 0 -8px 12px rgba(0,0,0,.3);text-shadow:0 2px 3px rgba(0,0,0,.4)}
+#checkBtn:active{transform:scale(.93)}
+#checkWrap span{font-size:11px;font-weight:900;letter-spacing:1px;background:#0a1440;border:1.5px solid #f5b921;border-radius:6px;padding:1px 9px}
+.shake{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(3,3,26,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:18px}
+.overlay.show{display:flex}
+.card{width:min(420px,100%);max-height:92dvh;overflow:auto;border-radius:26px;border:3px solid #f5b921;padding:22px 20px;text-align:center;
+ background:linear-gradient(180deg,#1d2c7d,#0a1448);box-shadow:0 22px 50px rgba(0,0,0,.7),inset 0 2px 3px rgba(255,255,255,.35)}
+.card h2{font-size:30px;font-weight:900}
+.card h2 .g{color:#ffc21f}.card h2 .p{color:#ff5da2}
+.card p{color:#cdd9ff;font-weight:700;margin-top:6px;line-height:1.45}
+#winStars{font-size:52px;letter-spacing:8px;color:#4a3d14;margin:6px 0}
+#winStars .on{color:#ffd83d;text-shadow:0 0 18px rgba(255,200,0,.9)}
+.bigBtn{display:block;width:100%;margin-top:12px;padding:14px;border:none;border-radius:999px;cursor:pointer;color:#fff;
+ font-size:18px;font-weight:900;letter-spacing:.5px;box-shadow:0 6px 14px rgba(0,0,0,.5),inset 0 3px 5px rgba(255,255,255,.45)}
+.bigBtn:active{transform:scale(.97)}
+.btnGreen{background:linear-gradient(180deg,#57d93d,#159a22)}
+.btnBlue{background:linear-gradient(180deg,#3d8bff,#1245b8)}
+.btnPink{background:linear-gradient(180deg,#ff7ab5,#c2187a)}
+#levelGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.lvBtn{aspect-ratio:1;border-radius:16px;border:2.5px solid #f5b921;cursor:pointer;color:#fff;font-weight:900;font-size:19px;
+ background:radial-gradient(circle at 32% 26%,#3d6fe0,#122a6e 75%);box-shadow:0 5px 10px rgba(0,0,0,.5),inset 0 2px 3px rgba(255,255,255,.4);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.lvBtn small{font-size:12px;color:#ffd83d;letter-spacing:1px}
+.lvBtn.locked{opacity:.45;border-color:#5a6aa8;cursor:default}
+.lvBtn.cur{outline:3px solid #37e0ff}
+.howRow{display:flex;align-items:center;gap:12px;text-align:left;margin-top:12px;background:rgba(255,255,255,.07);border-radius:14px;padding:9px 12px}
+.howRow b{font-size:15px}.howRow span{color:#cdd9ff;font-weight:700;font-size:13.5px;display:block}
+@media (max-height:640px){h1{font-size:30px}#clock{width:min(54vw,230px)}#checkBtn{width:60px;height:60px;font-size:30px}.roundBtn{width:44px;height:44px;font-size:20px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <button class="pillbtn" id="levelsBtn" aria-label="Levels">☰</button>
+    <div id="levelPill"><div><div class="lv">LEVEL</div><div class="ln" id="levelNum">1</div></div>
+      <div class="stars" id="levelStars">★★★</div></div>
+    <button class="pillbtn" id="soundBtn" aria-label="Sound">🔊</button>
+  </div>
+  <h1><span class="w">Gear</span> <span class="g">Clock</span> <span class="p">Brain</span></h1>
+  <div id="targetRow">
+    <div class="sideBtns">
+      <div class="roundWrap"><button class="roundBtn" id="hintBtn" aria-label="Hint">💡</button><span>HINT</span></div>
+      <div class="roundWrap"><button class="roundBtn" id="restartBtn" aria-label="Restart">↻</button><span>RESTART</span></div>
+    </div>
+    <div id="targetPill">
+      <div class="mini"><i class="mh" id="miniH"></i><i class="mm" id="miniM"></i></div>
+      <div><div class="tt">TARGET TIME</div><div id="targetTime">3:00</div></div>
+    </div>
+  </div>
+
+  <div id="stage">
+    <div id="clock"><div class="hand" id="hourHand"></div><div class="hand" id="minHand"></div><div id="hub"></div></div>
+    <div id="nowPill">NOW <b id="nowTime">2:55</b></div>
+  </div>
+
+  <div id="gearRow"></div>
+  <div id="msg">Rotate the gears to <b>align the clock hands!</b></div>
+
+  <div id="movesRow">
+    <div id="movesBox">
+      <div id="movesTop"><span class="ml">⚙ MOVES</span><span class="mv"><span id="movesNum">0</span> <small>/ par <span id="parNum">1</span></small></span></div>
+      <div id="bar"><div id="barFill"></div></div>
+    </div>
+    <div id="checkWrap"><button id="checkBtn" aria-label="Check">✓</button><span>CHECK</span></div>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay"><div class="card">
+  <h2>🎉 <span class="g">Perfect</span> <span class="p">Time!</span></h2>
+  <div id="winStars">★★★</div>
+  <p id="winText">Level complete!</p>
+  <button class="bigBtn btnGreen" id="nextBtn">▶ NEXT LEVEL</button>
+  <button class="bigBtn btnBlue" id="replayBtn">↻ REPLAY</button>
+  <button class="bigBtn btnPink" id="winLevelsBtn">☰ ALL LEVELS</button>
+</div></div>
+
+<div class="overlay" id="levelsOverlay"><div class="card">
+  <h2><span class="g">Choose</span> <span class="p">Level</span></h2>
+  <p id="totalStars">⭐ 0 / 72</p>
+  <div id="levelGrid"></div>
+  <button class="bigBtn btnBlue" id="closeLevelsBtn">✕ CLOSE</button>
+</div></div>
+
+<div class="overlay show" id="howOverlay"><div class="card">
+  <h2><span style="color:#fff">Gear</span> <span class="g">Clock</span> <span class="p">Brain</span></h2>
+  <p>Turn the gears so the clock shows the <b>TARGET TIME</b>, then press the green ✓ CHECK button. Fewer moves = more stars!</p>
+  <div id="howGears"></div>
+  <p>💡 Stuck? Tap HINT and the best gear will glow.</p>
+  <button class="bigBtn btnGreen" id="playBtn">▶ PLAY</button>
+</div></div>
+
+<script>
+"use strict";
+/* Gear Clock Brain — glossy 3D-look (2D CSS/SVG), fully offline.
+   Time = total minutes modulo 720 (12 hours). All gears move in 5-minute steps.
+   Gold +65 (hour+1 and minute+5 together), Teal +5 (minute only),
+   Purple -25 (both hands back). Levels were generated from a known solution
+   sequence, so every level is solvable by construction; par = BFS optimum. */
+var GEARS=[
+ {id:"gold",  name:"GOLD GEAR",   delta:65,  label:"+1h 5m",  desc:"Hour +1 and minute +5 together",
+  c1:"#ffe98a",c2:"#f5b921",c3:"#b97a00",gem:"#ffb01f",teeth:12},
+ {id:"teal",  name:"TEAL GEAR",   delta:5,   label:"+5 min",  desc:"Minute hand +5 minutes only",
+  c1:"#9ff5ec",c2:"#12b5a5",c3:"#067a70",gem:"#37e0ff",teeth:10},
+ {id:"purple",name:"PURPLE GEAR", delta:-25, label:"−25 min", desc:"Both hands go back 25 minutes",
+  c1:"#e3b8ff",c2:"#9b3de0",c3:"#5e1596",gem:"#ff5da2",teeth:9}
+];
+var LEVELS=[ /* s=start minutes, t=target minutes, par=BFS optimal moves */
+ {s:175,t:180,par:1},{s:540,t:610,par:2},{s:295,t:245,par:2},{s:345,t:420,par:3},
+ {s:80,t:95,par:3},{s:360,t:555,par:3},{s:110,t:130,par:4},{s:260,t:370,par:4},
+ {s:85,t:705,par:4},{s:85,t:285,par:4},{s:485,t:480,par:5},{s:615,t:160,par:5},
+ {s:450,t:625,par:5},{s:465,t:340,par:5},{s:525,t:75,par:6},{s:380,t:530,par:6},
+ {s:650,t:260,par:6},{s:290,t:445,par:7},{s:290,t:115,par:7},{s:325,t:660,par:7},
+ {s:60,t:310,par:8},{s:220,t:500,par:8},{s:640,t:205,par:9},{s:260,t:610,par:10}
+];
+var KEY="gearClockBrain.v1";
+var save={unlocked:1,stars:{},current:1,sound:true};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object")save=Object.assign(save,p);}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+var level=Math.min(Math.max(1,save.current||1),LEVELS.length);
+var cur=0,display=0,moves=0,playing=false,hintPending=false;
+var gearAngle=[0,0,0];
+var $=function(id){return document.getElementById(id);};
+
+function fmt(t){t=((t%720)+720)%720;var h=Math.floor(t/60),m=t%60;return (h===0?12:h)+":"+(m<10?"0":"")+m;}
+function gearSVG(g,size){
+ var teeth="",i,a;
+ for(i=0;i<g.teeth;i++){a=i*360/g.teeth;
+  teeth+='<rect x="44" y="2" width="12" height="20" rx="4" transform="rotate('+a+' 50 50)"/>';}
+ var gid="gr"+g.id+size+Math.floor(Math.random()*1e6);
+ return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 100 100" aria-hidden="true"><defs>'+
+  '<radialGradient id="'+gid+'" cx="35%" cy="30%"><stop offset="0%" stop-color="'+g.c1+'"/>'+
+  '<stop offset="55%" stop-color="'+g.c2+'"/><stop offset="100%" stop-color="'+g.c3+'"/></radialGradient></defs>'+
+  '<g fill="url(#'+gid+')">'+teeth+'<circle cx="50" cy="50" r="36"/></g>'+
+  '<circle cx="50" cy="50" r="36" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>'+
+  '<circle cx="50" cy="50" r="24" fill="rgba(0,0,0,.18)"/>'+
+  '<circle cx="50" cy="50" r="15" fill="url(#'+gid+')" stroke="rgba(255,255,255,.6)" stroke-width="2"/>'+
+  '<circle cx="50" cy="50" r="7.5" fill="'+g.gem+'" stroke="#fff" stroke-width="1.6"/>'+
+  '<ellipse cx="38" cy="30" rx="16" ry="8" fill="rgba(255,255,255,.35)" transform="rotate(-28 38 30)"/></svg>';
+}
+/* decorative gears around the clock (mockup colours) */
+(function deco(){
+ var defs=[
+  {g:{id:"d1",c1:"#ffe98a",c2:"#f5b921",c3:"#b97a00",gem:"#ffb01f",teeth:12},s:170,x:"-6%",y:"-4%",anim:"spin 46s linear infinite"},
+  {g:{id:"d2",c1:"#9ff5ec",c2:"#12b5a5",c3:"#067a70",gem:"#37e0ff",teeth:11},s:140,x:"68%",y:"-2%",anim:"spinR 40s linear infinite"},
+  {g:{id:"d3",c1:"#e3b8ff",c2:"#9b3de0",c3:"#5e1596",gem:"#ff5da2",teeth:9},s:92,x:"82%",y:"34%",anim:"spin 34s linear infinite"},
+  {g:{id:"d4",c1:"#ffc4a3",c2:"#ff6a3d",c3:"#c23a12",gem:"#ff8a5d",teeth:11},s:150,x:"-8%",y:"56%",anim:"spinR 44s linear infinite"},
+  {g:{id:"d5",c1:"#a8ccff",c2:"#2f6fe0",c3:"#123a8a",gem:"#37e0ff",teeth:11},s:132,x:"70%",y:"58%",anim:"spin 42s linear infinite"},
+  {g:{id:"d6",c1:"#ffe98a",c2:"#f5b921",c3:"#b97a00",gem:"#ffb01f",teeth:10},s:86,x:"52%",y:"82%",anim:"spinR 30s linear infinite"}
+ ];
+ var stage=$("stage");
+ defs.forEach(function(d){var el=document.createElement("div");el.className="deco";
+  el.style.left=d.x;el.style.top=d.y;el.style.animation=d.anim;el.innerHTML=gearSVG(d.g,d.s);stage.appendChild(el);});
+ var app=$("app");
+ [[-40,120,110],[330,430,130],[-50,640,120]].forEach(function(b,i){
+  var el=document.createElement("div");el.className="bggear";el.style.left=b[0]+"px";el.style.top=b[1]+"px";
+  el.innerHTML=gearSVG({id:"bg"+i,c1:"#7fb2ff",c2:"#2f6fe0",c3:"#123a8a",gem:"#37e0ff",teeth:10},b[2]);app.appendChild(el);});
+})();
+/* clock numbers + dots */
+(function face(){
+ var clock=$("clock");
+ for(var i=0;i<12;i++){var a=i*Math.PI/6;
+  if(i%3===0){var n=document.createElement("div");n.className="num";
+   n.textContent=(i===0?12:i);n.style.left=(50+38*Math.sin(a))+"%";n.style.top=(50-38*Math.cos(a))+"%";clock.appendChild(n);}
+  else{var d=document.createElement("div");d.className="dot";
+   d.style.left=(50+41*Math.sin(a))+"%";d.style.top=(50-41*Math.cos(a))+"%";clock.appendChild(d);}}
+})();
+/* gear buttons + how-to rows */
+var gearBtns=[];
+GEARS.forEach(function(g,i){
+ var b=document.createElement("button");b.className="gearBtn";b.setAttribute("aria-label",g.name+" "+g.label);
+ b.innerHTML='<span class="gwrap" id="gwrap'+i+'">'+gearSVG(g,i===1?104:92)+'</span>'+
+  '<span class="gname" style="color:'+g.c1+'">'+g.name+'</span><span class="geff">'+g.label+'</span>';
+ b.addEventListener("click",function(){turnGear(i);});
+ $("gearRow").appendChild(b);gearBtns.push(b);
+ var row=document.createElement("div");row.className="howRow";
+ row.innerHTML=gearSVG(g,52)+"<div><b>"+g.name+" &nbsp;"+g.label+"</b><span>"+g.desc+"</span></div>";
+ $("howGears").appendChild(row);
+});
+/* sound */
+var AC=null;
+function beep(f,dur,type){if(!save.sound)return;
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  var o=AC.createOscillator(),gn=AC.createGain();o.type=type||"sine";o.frequency.value=f;
+  gn.gain.setValueAtTime(.16,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur);
+  o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+dur);}catch(e){}}
+function updateSound(){$("soundBtn").textContent=save.sound?"🔊":"🔇";}
+$("soundBtn").addEventListener("click",function(){save.sound=!save.sound;persist();updateSound();beep(700,.12);});
+
+function render(animate){
+ var L=LEVELS[level-1];
+ $("levelNum").textContent=level;
+ var st=save.stars[level]||0,sh="";
+ for(var i=1;i<=3;i++)sh+='<span class="'+(i<=st?"on":"")+'">★</span>';
+ $("levelStars").innerHTML=sh;
+ $("targetTime").textContent=fmt(L.t);
+ $("miniH").style.transform="rotate("+((L.t%720)/2)+"deg)";
+ $("miniM").style.transform="rotate("+((L.t%60)*6)+"deg)";
+ $("nowTime").textContent=fmt(cur);
+ $("movesNum").textContent=moves;
+ $("parNum").textContent=L.par;
+ var pct=Math.min(100,moves/Math.max(1,L.par)*100);
+ $("barFill").style.width=pct+"%";
+ $("barFill").className=moves>L.par?"over":"";
+ $("barFill").id="barFill";
+ var hh=$("hourHand"),mh=$("minHand");
+ if(!animate){hh.style.transition="none";mh.style.transition="none";}
+ hh.style.transform="rotate("+(display/2)+"deg)";       /* 0.5 deg per minute */
+ mh.style.transform="rotate("+(display*6)+"deg)";       /* 6 deg per minute */
+ if(!animate){void hh.offsetWidth;hh.style.transition="";mh.style.transition="";}
+}
+function setMsg(html){$("msg").innerHTML=html;}
+function loadLevel(n){
+ level=Math.min(Math.max(1,n),LEVELS.length);
+ var L=LEVELS[level-1];cur=L.s;display=L.s;moves=0;playing=true;hintPending=false;
+ gearAngle=[0,0,0];
+ for(var i=0;i<3;i++){var w=$("gwrap"+i);w.style.transition="none";w.style.transform="rotate(0deg)";}
+ gearBtns.forEach(function(b){b.classList.remove("hintGlow");});
+ save.current=level;persist();
+ setMsg("Rotate the gears to <b>align the clock hands!</b>");
+ render(false);
+}
+function turnGear(i){
+ if(!playing)return;
+ var g=GEARS[i];moves++;cur=((cur+g.delta)%720+720)%720;display+=g.delta;
+ gearAngle[i]+=(g.delta>0?1:-1)*(i===1?72:60);
+ $("gwrap"+i).style.transition="transform .5s cubic-bezier(.3,1.3,.5,1)";
+ $("gwrap"+i).style.transform="rotate("+gearAngle[i]+"deg)";
+ gearBtns.forEach(function(b){b.classList.remove("hintGlow");});
+ beep(i===0?420:i===1?620:300,.14,"triangle");
+ if(cur===LEVELS[level-1].t)setMsg("✨ That looks right — press <b>✓ CHECK</b>!");
+ else setMsg("Now <b>"+fmt(cur)+"</b> — target <b>"+fmt(LEVELS[level-1].t)+"</b>");
+ render(true);
+}
+/* BFS over 144 five-minute states: next best gear towards target */
+function bestGear(from,target){
+ if(from===target)return -1;
+ var seen={},q=[from];seen[from]={p:-1,g:-1};
+ while(q.length){var s=q.shift();
+  for(var i=0;i<3;i++){var ns=((s+GEARS[i].delta)%720+720)%720;
+   if(!(ns in seen)){seen[ns]={p:s,g:i};if(ns===target){var node=ns,first=i;
+     while(seen[node].p!==from&&seen[node].p!==-1){node=seen[node].p;first=seen[node].g;}
+     return first;}q.push(ns);}}}
+ return -1;
+}
+function grantHint(){
+ hintPending=false;
+ var i=bestGear(cur,LEVELS[level-1].t);
+ if(i<0){setMsg("✨ Already exact — press <b>✓ CHECK</b>!");return;}
+ gearBtns.forEach(function(b){b.classList.remove("hintGlow");});
+ void gearBtns[i].offsetWidth;
+ gearBtns[i].classList.add("hintGlow");
+ setMsg("💡 Hint: turn the <b>"+GEARS[i].name+"</b> ("+GEARS[i].label+") next!");
+ beep(880,.18);
+}
+$("hintBtn").addEventListener("click",function(){
+ if(!playing||hintPending)return;
+ if(window.AndroidAds&&typeof window.AndroidAds.showRewarded==="function"){
+  hintPending=true;
+  window.onRewardEarned=function(){grantHint();};
+  window.onRewardUnavailable=function(){grantHint();};
+  try{window.AndroidAds.showRewarded();}
+  catch(e){grantHint();}
+ }else{grantHint();}
+});
+$("restartBtn").addEventListener("click",function(){beep(340,.12);loadLevel(level);});
+$("checkBtn").addEventListener("click",function(){
+ if(!playing)return;
+ var L=LEVELS[level-1];
+ if(cur!==L.t){
+  var c=$("clock");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");
+  beep(180,.22,"sawtooth");
+  setMsg("❌ Not yet — the hands show <b>"+fmt(cur)+"</b>, target is <b>"+fmt(L.t)+"</b>.");
+  return;
+ }
+ playing=false;
+ var stars=moves<=L.par?3:(moves<=L.par+3?2:1);
+ if(stars>(save.stars[level]||0))save.stars[level]=stars;
+ if(level<LEVELS.length&&save.unlocked<level+1)save.unlocked=level+1;
+ persist();render(true);
+ beep(660,.16);setTimeout(function(){beep(880,.16);},140);setTimeout(function(){beep(1320,.26);},280);
+ try{if(window.AndroidAds&&typeof window.AndroidAds.maybeInterstitial==="function")window.AndroidAds.maybeInterstitial();}catch(e){}
+ var ws="";for(var i=1;i<=3;i++)ws+='<span class="'+(i<=stars?"on":"")+'">★</span>';
+ $("winStars").innerHTML=ws;
+ $("winText").innerHTML="Level "+level+" complete — <b>"+fmt(L.t)+"</b> in <b>"+moves+"</b> moves (par "+L.par+")."+
+  (level>=LEVELS.length?"<br>🏆 You finished all 24 levels. Brain Master!":"");
+ $("nextBtn").textContent=level>=LEVELS.length?"↻ PLAY LEVEL 1 AGAIN":"▶ NEXT LEVEL";
+ $("winOverlay").classList.add("show");
+});
+$("nextBtn").addEventListener("click",function(){$("winOverlay").classList.remove("show");
+ loadLevel(level>=LEVELS.length?1:level+1);});
+$("replayBtn").addEventListener("click",function(){$("winOverlay").classList.remove("show");loadLevel(level);});
+function openLevels(){
+ var grid=$("levelGrid");grid.innerHTML="";var total=0;
+ LEVELS.forEach(function(L,i){var n=i+1,st=save.stars[n]||0;total+=st;
+  var b=document.createElement("button");
+  var locked=n>save.unlocked;
+  b.className="lvBtn"+(locked?" locked":"")+(n===level?" cur":"");
+  b.innerHTML=locked?"🔒":""+n+"<small>"+"★".repeat(st)+"☆".repeat(3-st)+"</small>";
+  if(!locked)b.addEventListener("click",function(){$("levelsOverlay").classList.remove("show");
+   $("winOverlay").classList.remove("show");loadLevel(n);});
+  grid.appendChild(b);});
+ $("totalStars").textContent="⭐ "+total+" / "+(LEVELS.length*3)+" stars";
+ $("levelsOverlay").classList.add("show");
+}
+$("levelsBtn").addEventListener("click",openLevels);
+$("winLevelsBtn").addEventListener("click",openLevels);
+$("closeLevelsBtn").addEventListener("click",function(){$("levelsOverlay").classList.remove("show");});
+$("playBtn").addEventListener("click",function(){$("howOverlay").classList.remove("show");beep(700,.12);});
+updateSound();
+loadLevel(level);
+</script>
+</body>
+</html>

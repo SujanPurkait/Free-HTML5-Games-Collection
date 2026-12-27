@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Robot Code Brain</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{font-family:"Baloo 2","Comic Sans MS",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ background:radial-gradient(120% 70% at 50% 0%,#2b6cff 0%,#173a9e 38%,#0b1e63 68%,#060f3d 100%);
+ color:#fff;display:flex;justify-content:center}
+#app{width:min(480px,100vw);height:100dvh;display:flex;flex-direction:column;padding:6px 8px 8px;gap:5px;position:relative}
+#app:before{content:"🧪  ⚗️        🔬     🧬";position:absolute;top:52px;left:6px;right:6px;
+ font-size:17px;opacity:.35;letter-spacing:34px;pointer-events:none;white-space:nowrap;overflow:hidden}
+/* header */
+header{display:flex;align-items:center;gap:6px;z-index:3}
+#levelBtn{background:linear-gradient(180deg,#4fc3ff,#1565d8);border:3px solid #bfe6ff;border-radius:14px;
+ color:#fff;font:inherit;font-weight:900;line-height:1;padding:4px 9px;cursor:pointer;
+ box-shadow:0 4px 0 #0a3d8f,0 6px 12px rgba(0,0,0,.45);text-shadow:0 2px 2px rgba(0,0,0,.4)}
+#levelBtn small{display:block;font-size:9px;letter-spacing:2px}
+#levelBtn b{font-size:21px}
+#starsPill{background:linear-gradient(180deg,#3a2a72,#1d1450);border:2px solid #ffb300;border-radius:999px;
+ padding:3px 9px;font-size:15px;letter-spacing:1px;box-shadow:inset 0 2px 5px rgba(0,0,0,.6)}
+#starsPill .on{color:#ffd54f;text-shadow:0 0 7px #ffb300}
+#starsPill .off{color:#5b5486}
+#title{flex:1;text-align:center;line-height:.92;font-weight:900;font-size:clamp(19px,5.6vw,27px);
+ text-shadow:0 3px 0 #0a2a7a,0 5px 10px rgba(0,0,0,.55)}
+#title .r{color:#fff}#title .c{color:#ffc107}#title .b{color:#29c5ff}
+.roundBtn{width:52px;border:none;background:none;color:#fff;font:inherit;cursor:pointer;padding:0}
+.roundBtn .disc{width:44px;height:44px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:21px;
+ border:3px solid rgba(255,255,255,.85);box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 -6px 10px rgba(0,0,0,.25),inset 0 6px 8px rgba(255,255,255,.45)}
+.roundBtn small{display:block;font-size:9px;font-weight:900;letter-spacing:1px;margin-top:1px;
+ background:#1565d8;border-radius:4px;padding:1px 0;text-shadow:0 1px 1px #000}
+#hintBtn .disc{background:radial-gradient(circle at 35% 30%,#ffe082,#ffb300 60%,#ef6c00)}
+#restartBtn .disc{background:radial-gradient(circle at 35% 30%,#ff8a80,#e53935 60%,#b71c1c)}
+.roundBtn:active .disc{transform:translateY(3px)}
+/* collect bar */
+#collectBar{display:flex;align-items:center;gap:8px;z-index:3;background:linear-gradient(180deg,rgba(10,35,110,.92),rgba(6,20,70,.92));
+ border:2px solid #29c5ff;border-radius:12px;padding:3px 10px;font-weight:800;font-size:14px;
+ box-shadow:0 3px 8px rgba(0,0,0,.4)}
+#collectBar .cnt{margin-left:auto;color:#ffd54f;font-size:16px}
+#collectBar .par{color:#9fd8ff;font-size:12px}
+#soundBtn{background:none;border:none;font-size:17px;cursor:pointer;padding:0}
+/* board */
+#boardWrap{flex:1;display:grid;place-items:center;min-height:0;z-index:2}
+#board{position:relative;width:min(97vw,calc((100dvh - 372px)*var(--ar)),470px);aspect-ratio:var(--ar);
+ background:linear-gradient(160deg,#274bcf,#122a86 70%);border-radius:16px;padding:7px;
+ box-shadow:0 14px 0 #081a5e,0 22px 34px rgba(0,0,0,.6),inset 0 0 0 3px #29c5ff,inset 0 0 34px rgba(41,197,255,.5)}
+#grid{position:relative;width:100%;height:100%;display:grid;gap:3px}
+.cell{border-radius:18%;background:linear-gradient(145deg,#7d9bff,#4a68e8 55%,#3350c4);
+ box-shadow:inset 0 3px 4px rgba(255,255,255,.55),inset 0 -5px 6px rgba(5,15,70,.55),0 3px 0 #1b3191;position:relative}
+.cell.alt{background:linear-gradient(145deg,#93aaff,#5a76ee 55%,#3d5ad2)}
+.cell .wall{position:absolute;inset:4% 4% 12%;border-radius:16%;
+ background:linear-gradient(160deg,#5b6b8c,#33415e 55%,#1e2942);
+ box-shadow:inset 0 4px 5px rgba(255,255,255,.4),inset 0 -7px 8px rgba(0,0,0,.55),0 5px 0 #101a30;
+ display:grid;place-items:center;color:#37e0ff;font-size:clamp(11px,3.4vw,19px);text-shadow:0 0 8px #37e0ff}
+.cell .wall:before{content:"";position:absolute;inset:12% 14%;border-radius:12%;
+ border:2px solid rgba(55,224,255,.5);background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(55,224,255,.22) 5px 7px)}
+.pad{position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:2}
+.pad .ring{margin:0 auto;border-radius:50%;border:3px solid #37e0ff;background:rgba(41,197,255,.28);
+ box-shadow:0 0 14px #29c5ff,inset 0 0 12px #29c5ff}
+.pad label{display:inline-block;background:#1565d8;border:2px solid #bfe6ff;border-radius:6px;
+ font-size:9px;font-weight:900;letter-spacing:1px;padding:0 5px;margin-top:1px}
+.battery{position:absolute;transform:translate(-50%,-62%);z-index:3;pointer-events:none;text-align:center;
+ filter:drop-shadow(0 5px 4px rgba(0,0,0,.45));transition:transform .25s,opacity .25s;animation:bob 1.6s ease-in-out infinite}
+.battery .cap{width:38%;height:16%;margin:0 auto;background:linear-gradient(180deg,#eceff1,#90a4ae);border-radius:3px 3px 0 0}
+.battery .body{width:100%;height:84%;border-radius:22%/14%;display:grid;place-items:center;color:#fff;font-weight:900;
+ background:linear-gradient(100deg,#b9f6ca,#00e676 35%,#00c853 65%,#009624);
+ box-shadow:inset 0 5px 6px rgba(255,255,255,.65),inset 0 -7px 8px rgba(0,60,20,.5),0 0 15px rgba(0,230,118,.85);
+ text-shadow:0 2px 3px rgba(0,80,30,.8)}
+.battery.got{opacity:0;transform:translate(-50%,-130%) scale(1.5);animation:none}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-4px}}
+#dock{position:absolute;transform:translate(-50%,-58%);z-index:3;pointer-events:none;text-align:center}
+#dock .sign{display:inline-block;background:rgba(6,40,90,.88);border:2px solid #37e0ff;border-radius:7px;
+ font-size:clamp(7px,2vw,10px);font-weight:900;letter-spacing:.5px;padding:1px 5px;color:#bffcff;
+ box-shadow:0 0 12px rgba(55,224,255,.8)}
+#dock .arch{margin:2px auto 0;border:5px solid #cfd8dc;border-bottom:none;border-radius:46% 46% 0 0/70% 70% 0 0;
+ background:radial-gradient(ellipse at 50% 100%,#37e0ff 0%,#0d47a1 55%,#06265e 100%);
+ box-shadow:inset 0 0 16px #37e0ff,0 0 18px rgba(0,230,118,.75);display:grid;place-items:end center;color:#69f0ae}
+#dock .base{margin:0 auto;background:linear-gradient(180deg,#eceff1,#78909c);border-radius:6px;
+ box-shadow:0 4px 0 #37474f,inset 0 -4px 5px rgba(0,0,0,.3)}
+#robot{position:absolute;z-index:5;transform:translate(-50%,-64%);pointer-events:none;
+ transition:left .38s ease-in-out,top .38s ease-in-out;filter:drop-shadow(0 7px 5px rgba(0,0,0,.5))}
+#robot .flip{transition:transform .2s}
+#robot.bump .flip{animation:shake .45s}
+#robot.happy .flip{animation:hop .5s ease 2}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-5deg)}
+ 45%{transform:translateX(7px) rotate(5deg)}70%{transform:translateX(-5px)}}
+@keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-16px)}}
+#board.flash{animation:flash .45s}
+@keyframes flash{0%{box-shadow:0 0 0 5px #ff1744,0 14px 0 #081a5e}100%{box-shadow:0 14px 0 #081a5e}}
+/* code panel */
+#panel{background:linear-gradient(180deg,#ffffff,#dbe9ff);border:3px solid #29c5ff;border-radius:18px;
+ padding:7px 9px 9px;color:#123;box-shadow:0 8px 20px rgba(0,0,0,.5);z-index:3}
+#panelTop{display:flex;align-items:center;gap:7px}
+#codeTab{background:linear-gradient(180deg,#ab47bc,#6a1b9a);color:#fff;font-weight:900;border-radius:9px;
+ padding:3px 12px;font-size:15px;box-shadow:0 3px 0 #4a148c}
+#panelTop span{margin-left:auto;color:#5b6b8c;font-size:12px;font-weight:700}
+#codeRow{display:flex;gap:7px;align-items:stretch;margin-top:6px}
+#codeStrip{flex:1;min-height:60px;background:linear-gradient(180deg,#0a1e5e,#12307f);border-radius:13px;
+ display:flex;align-items:center;gap:5px;padding:7px;overflow-x:auto;scrollbar-width:none;
+ box-shadow:inset 0 3px 9px rgba(0,0,0,.7)}
+#codeStrip::-webkit-scrollbar{display:none}
+#codeStrip .empty{color:#9fd8ff;font-weight:700;font-size:13px;margin:auto;text-align:center}
+.chip{flex:0 0 auto;width:46px;height:46px;border:none;border-radius:11px;color:#fff;font:inherit;cursor:pointer;
+ position:relative;font-size:20px;font-weight:900;line-height:1;padding-top:5px;
+ box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 5px 6px rgba(255,255,255,.5),inset 0 -6px 7px rgba(0,0,0,.28)}
+.chip small{display:block;font-size:8px;letter-spacing:.5px}
+.chip i{position:absolute;top:-6px;left:-5px;background:#12307f;border:2px solid #fff;color:#fff;
+ font-style:normal;font-size:10px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center}
+.chip.exec{outline:4px solid #ffd54f;transform:scale(1.14)}
+.chip.bad{outline:4px solid #ff1744;animation:shake .45s}
+.chip:active{transform:translateY(2px)}
+#sideBtns{display:flex;flex-direction:column;gap:5px}
+.miniBtn{flex:1;border:none;border-radius:11px;color:#fff;font:inherit;font-weight:900;font-size:11px;
+ padding:2px 8px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 4px 5px rgba(255,255,255,.45)}
+.miniBtn:active{transform:translateY(2px)}
+#undoBtn{background:linear-gradient(180deg,#ffb74d,#ef6c00)}
+#clearBtn{background:linear-gradient(180deg,#ef5350,#c62828)}
+#blocksRow{display:flex;gap:6px;margin-top:7px}
+.blockBtn{flex:1;border:none;border-radius:13px;color:#fff;font:inherit;font-weight:900;cursor:pointer;
+ padding:6px 0 5px;font-size:23px;line-height:1;position:relative;
+ box-shadow:0 5px 0 rgba(0,0,0,.35),inset 0 6px 7px rgba(255,255,255,.5),inset 0 -7px 8px rgba(0,0,0,.28)}
+.blockBtn small{display:block;font-size:10px;letter-spacing:.5px;margin-top:2px}
+.blockBtn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.blockBtn .x2{position:absolute;top:-7px;right:-3px;background:#ff8f00;border:2px solid #fff;
+ font-size:10px;border-radius:999px;padding:1px 5px}
+#runRow{display:flex;gap:8px;align-items:stretch;margin-top:8px}
+#msgBox{flex:1;background:linear-gradient(180deg,#1565d8,#0d47a1);color:#fff;border-radius:12px;
+ display:flex;align-items:center;gap:6px;padding:4px 9px;font-size:12.5px;font-weight:800;line-height:1.2;
+ box-shadow:inset 0 3px 6px rgba(255,255,255,.35)}
+#runBtn{flex:1.25;border:none;border-radius:15px;color:#fff;font:inherit;cursor:pointer;line-height:1;
+ background:linear-gradient(180deg,#69f0ae,#00c853 55%,#009624);padding:7px 0;
+ box-shadow:0 6px 0 #00600f,0 9px 16px rgba(0,0,0,.4),inset 0 6px 8px rgba(255,255,255,.55)}
+#runBtn b{font-size:26px;letter-spacing:2px;text-shadow:0 2px 3px rgba(0,70,20,.7)}
+#runBtn small{display:block;font-size:11px;font-weight:900;letter-spacing:2px}
+#runBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #00600f}
+#runBtn.stop{background:linear-gradient(180deg,#ff8a80,#e53935 55%,#b71c1c);box-shadow:0 6px 0 #7f0000}
+#helpBtn{width:56px;border:none;background:none;color:#fff;font:inherit;cursor:pointer;padding:0}
+#helpBtn .disc{width:46px;height:46px;margin:0 auto;border-radius:50%;display:grid;place-items:center;
+ font-size:24px;font-weight:900;background:radial-gradient(circle at 35% 30%,#64b5f6,#1565d8 65%,#0d47a1);
+ border:3px solid rgba(255,255,255,.9);box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 6px 8px rgba(255,255,255,.45)}
+#helpBtn small{display:block;font-size:9px;font-weight:900;letter-spacing:1px;background:#1565d8;
+ border-radius:4px;margin-top:1px;padding:1px 0}
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(3,8,40,.72);display:none;place-items:center;z-index:20;padding:16px}
+.overlay.show{display:grid}
+.card{background:linear-gradient(180deg,#ffffff,#dbe9ff);color:#123;border:4px solid #29c5ff;border-radius:22px;
+ padding:18px;width:min(400px,94vw);max-height:90dvh;overflow:auto;text-align:center;
+ box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.card h2{margin:2px 0 8px;color:#0d47a1;font-size:26px}
+.card p{font-weight:700;color:#33415e;line-height:1.45}
+.bigBtn{display:block;width:100%;border:none;border-radius:14px;color:#fff;font:inherit;font-weight:900;
+ font-size:18px;padding:11px;margin-top:9px;cursor:pointer;
+ background:linear-gradient(180deg,#69f0ae,#00c853 60%,#009624);box-shadow:0 5px 0 #00600f}
+.bigBtn.alt{background:linear-gradient(180deg,#64b5f6,#1565d8);box-shadow:0 5px 0 #0a3d8f}
+.bigBtn:active{transform:translateY(3px)}
+#winStars{font-size:52px;letter-spacing:8px;line-height:1.1}
+#winStars span{color:#c3cede;display:inline-block}
+#winStars span.on{color:#ffb300;text-shadow:0 0 16px #ffd54f;animation:pop .5s backwards}
+#winStars span.on:nth-child(2){animation-delay:.18s}#winStars span.on:nth-child(3){animation-delay:.36s}
+@keyframes pop{0%{transform:scale(.2) rotate(-40deg)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
+#levelGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:10px}
+.lvlBtn{border:none;border-radius:12px;padding:8px 0 6px;font:inherit;font-weight:900;font-size:17px;color:#fff;
+ cursor:pointer;background:linear-gradient(180deg,#4fc3ff,#1565d8);box-shadow:0 4px 0 #0a3d8f;line-height:1.05}
+.lvlBtn small{display:block;font-size:10px;color:#ffd54f;letter-spacing:1px}
+.lvlBtn.locked{background:linear-gradient(180deg,#90a4ae,#546e7a);box-shadow:0 4px 0 #37474f;cursor:default}
+.lvlBtn.current{outline:3px solid #ffb300}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);z-index:30;max-width:92vw;
+ background:rgba(6,25,80,.96);border:2px solid #29c5ff;color:#fff;font-weight:800;font-size:15px;
+ border-radius:14px;padding:10px 16px;text-align:center;transition:transform .3s;box-shadow:0 10px 24px rgba(0,0,0,.55)}
+#toast.show{transform:translate(-50%,0)}
+.confetti{position:fixed;top:-14px;z-index:25;width:10px;height:16px;border-radius:3px;pointer-events:none;
+ animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(108dvh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="levelBtn" aria-label="Choose level"><small>LEVEL</small><b id="levelNum">1</b></button>
+    <div id="starsPill" aria-label="Stars for this level"></div>
+    <div id="title"><span class="r">Robot</span> <span class="c">Code</span> <span class="b">Brain</span> 🧠</div>
+    <button class="roundBtn" id="hintBtn" aria-label="Hint"><span class="disc">💡</span><small>HINT</small></button>
+    <button class="roundBtn" id="restartBtn" aria-label="Restart level"><span class="disc">↻</span><small>RESTART</small></button>
+  </header>
+  <div id="collectBar">🔋 <span>Collect all batteries!</span>
+    <span class="par" id="parLabel"></span>
+    <span class="cnt" id="batCount">0 / 0</span>
+    <button id="soundBtn" aria-label="Sound on or off">🔊</button>
+  </div>
+  <div id="boardWrap"><div id="board"><div id="grid"></div></div></div>
+  <div id="panel">
+    <div id="panelTop"><div id="codeTab">&lt;/&gt; Your Code</div><span>Tap blocks to program! 👆</span></div>
+    <div id="codeRow">
+      <div id="codeStrip"></div>
+      <div id="sideBtns">
+        <button class="miniBtn" id="undoBtn">⌫ UNDO</button>
+        <button class="miniBtn" id="clearBtn">🗑 CLEAR</button>
+      </div>
+    </div>
+    <div id="blocksRow"></div>
+    <div id="runRow">
+      <div id="msgBox">🤖 <span id="msgText">Robot will follow your code!</span></div>
+      <button id="runBtn"><b>▶ RUN</b><small>PLAY CODE</small></button>
+      <button id="helpBtn" aria-label="Help"><span class="disc">?</span><small>HELP</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay"><div class="card">
+  <h2 id="winTitle">🎉 Level Complete!</h2>
+  <div id="winStars"><span>★</span><span>★</span><span>★</span></div>
+  <p id="winMsg"></p><p id="winStats"></p>
+  <button class="bigBtn" id="nextBtn">Next Level ▶</button>
+  <button class="bigBtn alt" id="replayBtn">↻ Replay for 3 Stars</button>
+  <button class="bigBtn alt" id="winLevelsBtn">☰ All Levels</button>
+</div></div>
+
+<div class="overlay" id="levelsOverlay"><div class="card">
+  <h2>🤖 Choose a Level</h2>
+  <p id="totalStarsLine"></p>
+  <div id="levelGrid"></div>
+  <button class="bigBtn alt" id="closeLevelsBtn">Close</button>
+</div></div>
+
+<div class="overlay" id="helpOverlay"><div class="card">
+  <h2>🤖 How to Play</h2>
+  <p>1️⃣ Tap the arrow blocks ⬆ ➡ ⬇ ⬅ to build your program in <b>Your Code</b>.<br>
+     2️⃣ Press the green <b>RUN</b> button and watch the robot follow your code step by step!<br>
+     3️⃣ Collect <b>every green battery 🔋</b>, then reach the <b>CHARGING DOCK ⚡</b> to win.</p>
+  <p>🧱 Server blocks are walls — if the robot bumps into one, your program stops. Fix the code and RUN again!<br>
+     🔁 <b>REPEAT</b> does the previous move one more time, using only 1 block.<br>
+     ⭐ Finish in <b>PAR</b> blocks or fewer for 3 stars. Tap a code block to remove it.<br>
+     💡 Stuck? Tap <b>HINT</b> and the next correct command is added for you.</p>
+  <button class="bigBtn" id="closeHelpBtn">Got it! ▶</button>
+</div></div>
+
+<div id="toast"></div>
+<script>
+"use strict";
+var LEVELS = [{"level":1,"w":4,"h":3,"start":[0,2],"dock":[3,2],"batteries":[[2,2]],"walls":[],"solution":"RRR","par":3},{"level":2,"w":4,"h":4,"start":[0,3],"dock":[3,1],"batteries":[[0,1],[2,1]],"walls":[],"solution":"UURRR","par":5},{"level":3,"w":5,"h":4,"start":[0,3],"dock":[4,1],"batteries":[[1,2],[3,1]],"walls":[[3,0],[0,1],[2,3]],"solution":"RUURRR","par":6},{"level":4,"w":5,"h":5,"start":[0,4],"dock":[4,1],"batteries":[[1,4],[2,2],[4,2]],"walls":[[0,0],[4,0],[1,1],[3,3],[4,4]],"solution":"RRUURRU","par":7},{"level":5,"w":5,"h":5,"start":[0,4],"dock":[4,1],"batteries":[[1,3],[2,1]],"walls":[[1,0],[3,2],[4,3],[1,4]],"solution":"URRUURR","par":7},{"level":6,"w":5,"h":5,"start":[0,4],"dock":[4,1],"batteries":[[1,3],[2,2],[3,1]],"walls":[[2,0],[0,2],[4,2],[2,4]],"solution":"RURURUR","par":7},{"level":7,"w":6,"h":5,"start":[0,4],"dock":[5,1],"batteries":[[1,4],[3,3],[5,2]],"walls":[[2,0],[5,0],[0,1],[3,1],[1,2],[5,3],[3,4]],"solution":"RRURURRU","par":8},{"level":8,"w":6,"h":5,"start":[0,4],"dock":[5,2],"batteries":[[0,2],[2,3],[4,2]],"walls":[[1,0],[4,0],[2,1],[5,1],[3,2],[1,3],[2,4],[5,4]],"solution":"UURRDRRUR","par":9},{"level":9,"w":6,"h":6,"start":[0,5],"dock":[5,1],"batteries":[[1,4],[3,3],[4,1]],"walls":[[0,0],[3,0],[1,1],[2,2],[5,2],[0,3],[4,4],[2,5],[5,5]],"solution":"RUURRUURR","par":9},{"level":10,"w":6,"h":6,"start":[0,5],"dock":[5,2],"batteries":[[2,5],[1,3],[4,3]],"walls":[[2,0],[5,0],[0,1],[3,1],[1,2],[5,3],[0,4],[3,4],[4,5]],"solution":"RRULURRRUR","par":10},{"level":11,"w":6,"h":6,"start":[0,5],"dock":[5,1],"batteries":[[2,4],[1,2],[3,1]],"walls":[[1,0],[4,0],[0,2],[3,2],[1,3],[4,3],[5,4],[3,5]],"solution":"URRUULURRRR","par":11},{"level":12,"w":6,"h":6,"start":[0,5],"dock":[5,2],"batteries":[[1,3],[3,4],[5,3]],"walls":[[0,0],[3,0],[1,1],[4,1],[2,2],[0,3],[2,5],[5,5]],"solution":"RUURRDRRUU","par":10},{"level":13,"w":7,"h":6,"start":[0,5],"dock":[6,1],"batteries":[[2,5],[3,3],[5,2]],"walls":[[2,0],[5,0],[0,1],[3,1],[1,2],[2,3],[5,3],[0,4],[6,4],[4,5]],"solution":"RRURURURRU","par":10},{"level":14,"w":7,"h":6,"start":[0,5],"dock":[6,2],"batteries":[[1,3],[3,4],[5,3]],"walls":[[1,0],[4,0],[2,1],[5,1],[0,2],[3,2],[4,3],[2,4],[3,5],[6,5]],"solution":"URURRDRRURU","par":11},{"level":15,"w":7,"h":6,"start":[0,5],"dock":[6,1],"batteries":[[2,4],[2,3],[5,2]],"walls":[[0,0],[3,0],[5,0],[0,1],[2,1],[1,3],[4,3],[6,3],[6,4],[3,5],[5,5]],"solution":"RURRULURRRUR","par":12},{"level":16,"w":7,"h":7,"start":[0,6],"dock":[6,1],"batteries":[[2,6],[3,4],[5,2]],"walls":[[0,0],[3,0],[5,0],[0,1],[2,1],[5,1],[2,2],[1,3],[6,3],[1,4],[6,4],[0,5],[3,5],[5,5],[5,6]],"solution":"RRUURRUURRU","par":11},{"level":17,"w":7,"h":7,"start":[0,6],"dock":[6,2],"batteries":[[2,5],[1,3],[4,2]],"walls":[[0,0],[3,0],[5,0],[0,1],[2,1],[5,1],[2,2],[4,3],[6,3],[3,4],[6,4],[3,5],[5,5],[2,6],[5,6]],"solution":"URRULURRURRR","par":12},{"level":18,"w":7,"h":7,"start":[0,6],"dock":[6,2],"batteries":[[1,4],[3,5],[5,3]],"walls":[[0,0],[3,0],[5,0],[0,1],[2,1],[5,1],[2,2],[4,2],[1,3],[4,3],[6,4],[0,5],[2,6],[5,6]],"solution":"RUURRDRRUURU","par":12},{"level":19,"w":7,"h":7,"start":[0,6],"dock":[6,1],"batteries":[[3,6],[3,4],[6,3]],"walls":[[0,0],[3,0],[5,0],[0,1],[2,1],[5,1],[2,2],[4,2],[1,3],[1,4],[6,4],[0,5],[5,5],[5,6]],"solution":"RRRULURRURRUU","par":13},{"level":20,"w":7,"h":7,"start":[0,6],"dock":[6,2],"batteries":[[0,4],[3,5],[5,3]],"walls":[[0,0],[3,0],[5,0],[0,1],[2,1],[5,1],[2,2],[4,2],[1,3],[3,4],[6,4],[5,5],[2,6],[5,6]],"solution":"UURRDRRUURRU","par":12},{"level":21,"w":7,"h":7,"start":[0,6],"dock":[6,1],"batteries":[[2,5],[4,3],[5,2]],"walls":[[0,0],[1,0],[3,0],[5,0],[6,0],[0,1],[2,1],[3,1],[5,1],[0,2],[2,2],[4,2],[1,3],[2,3],[6,3],[1,4],[6,4],[0,5],[3,5],[5,5],[6,5],[2,6],[3,6],[5,6]],"solution":"RURURURDRUURU","par":13},{"level":22,"w":7,"h":7,"start":[0,6],"dock":[6,2],"batteries":[[3,6],[2,5],[4,4]],"walls":[[0,0],[1,0],[3,0],[5,0],[6,0],[0,1],[2,1],[3,1],[5,1],[0,2],[2,2],[4,2],[5,2],[1,3],[2,3],[4,3],[6,4],[0,5],[5,5],[6,5],[5,6]],"solution":"RRRRULLLURRRRURU","par":16},{"level":23,"w":7,"h":7,"start":[0,6],"dock":[6,0],"batteries":[[1,4],[3,4],[5,2]],"walls":[[0,0],[1,0],[3,0],[5,0],[0,1],[2,1],[3,1],[5,1],[0,2],[2,2],[4,2],[1,3],[6,3],[6,4],[3,5],[5,5],[6,5],[2,6],[3,6],[5,6]],"solution":"URURURDRURURUU","par":14},{"level":24,"w":7,"h":7,"start":[0,6],"dock":[6,1],"batteries":[[2,6],[2,4],[4,4],[6,2]],"walls":[[0,0],[1,0],[3,0],[5,0],[6,0],[0,1],[2,1],[3,1],[0,2],[2,2],[4,2],[1,3],[2,3],[0,5],[3,5],[5,5],[6,5],[3,6],[5,6]],"solution":"RRULURRURDRRUULUR","par":17}];
+var TOTAL = LEVELS.length;
+var DIRS = {
+  U:{dx:0,dy:-1,arrow:"⬆",name:"UP",   bg:"linear-gradient(180deg,#64b5f6,#1565d8)"},
+  R:{dx:1,dy:0, arrow:"➡",name:"RIGHT",bg:"linear-gradient(180deg,#81c784,#2e7d32)"},
+  D:{dx:0,dy:1, arrow:"⬇",name:"DOWN", bg:"linear-gradient(180deg,#ffb74d,#ef6c00)"},
+  L:{dx:-1,dy:0,arrow:"⬅",name:"LEFT", bg:"linear-gradient(180deg,#ba68c8,#7b1fa2)"},
+  X:{dx:0,dy:0, arrow:"🔁",name:"REPEAT",bg:"linear-gradient(180deg,#ffd54f,#f9a825)"}
+};
+function $(id){return document.getElementById(id);}
+function key(x,y){return x+","+y;}
+
+/* ---------- progress ---------- */
+var progress = {unlocked:1, stars:{}, level:1, sound:true};
+try{
+  var saved = JSON.parse(localStorage.getItem("robotCodeBrain.v1") || "null");
+  if(saved && typeof saved === "object") progress = Object.assign(progress, saved);
+}catch(e){}
+function saveProgress(){ try{ localStorage.setItem("robotCodeBrain.v1", JSON.stringify(progress)); }catch(e){} }
+function totalStars(){ var t=0; for(var k in progress.stars) t += progress.stars[k]||0; return t; }
+
+/* ---------- sound ---------- */
+var AC = null;
+function beep(f,dur,type,vol,delay){
+  if(!progress.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    var t = AC.currentTime + (delay||0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type||"sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(vol||.1,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+.02);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+}
+function setMsg(msg){ $("msgText").textContent = msg; }
+
+/* ---------- state ---------- */
+var lv = null, program = [], running = false, runToken = 0, won = false;
+var robotPos = {x:0,y:0}, facing = 1, collected = {}, batEls = {}, hintsUsed = 0, pendingHint = false;
+var robotEl = null;
+
+var ROBOT_SVG =
+ '<svg viewBox="0 0 100 112" width="100%" height="100%" aria-hidden="true">' +
+ '<line x1="50" y1="16" x2="50" y2="4" stroke="#29c5ff" stroke-width="4" stroke-linecap="round"/>' +
+ '<circle cx="50" cy="5" r="5" fill="#37e0ff"/>' +
+ '<rect x="8" y="34" width="10" height="20" rx="5" fill="#29c5ff"/>' +
+ '<rect x="82" y="34" width="10" height="20" rx="5" fill="#29c5ff"/>' +
+ '<rect x="15" y="14" width="70" height="52" rx="24" fill="#ffffff"/>' +
+ '<rect x="15" y="14" width="70" height="52" rx="24" fill="none" stroke="#b0c4de" stroke-width="3"/>' +
+ '<rect x="23" y="24" width="54" height="34" rx="16" fill="#0b1e4b"/>' +
+ '<circle cx="39" cy="40" r="6.5" fill="#37e0ff"/><circle cx="61" cy="40" r="6.5" fill="#37e0ff"/>' +
+ '<circle cx="41" cy="38" r="2.2" fill="#fff"/><circle cx="63" cy="38" r="2.2" fill="#fff"/>' +
+ '<path d="M43 51 Q50 56 57 51" stroke="#37e0ff" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+ '<rect x="6" y="72" width="13" height="26" rx="6.5" fill="#e8f2ff" stroke="#b0c4de" stroke-width="2.5"/>' +
+ '<rect x="81" y="72" width="13" height="26" rx="6.5" fill="#e8f2ff" stroke="#b0c4de" stroke-width="2.5"/>' +
+ '<rect x="26" y="68" width="48" height="34" rx="13" fill="#ffffff" stroke="#b0c4de" stroke-width="3"/>' +
+ '<rect x="36" y="75" width="28" height="20" rx="7" fill="#0d47a1"/>' +
+ '<text x="50" y="90" font-size="14" text-anchor="middle">🧠</text>' +
+ '<rect x="31" y="101" width="15" height="9" rx="4" fill="#29c5ff"/>' +
+ '<rect x="54" y="101" width="15" height="9" rx="4" fill="#29c5ff"/></svg>';
+
+function cellCenter(x,y){ return {left:((x+.5)/lv.w*100)+"%", top:((y+.5)/lv.h*100)+"%"}; }
+function place(el,x,y){ var c = cellCenter(x,y); el.style.left = c.left; el.style.top = c.top; }
+
+function loadLevel(n){
+  runToken++; running = false; won = false; pendingHint = false;
+  lv = LEVELS[n-1]; program = []; hintsUsed = 0;
+  progress.level = n; saveProgress();
+  $("levelNum").textContent = n;
+  $("parLabel").textContent = "⭐ PAR " + lv.par + " blocks";
+  paintLevelStars(); paintRunBtn();
+  var board = $("board");
+  board.style.setProperty("--ar", lv.w + "/" + lv.h);
+  var grid = $("grid");
+  grid.style.gridTemplateColumns = "repeat(" + lv.w + ",1fr)";
+  grid.style.gridTemplateRows = "repeat(" + lv.h + ",1fr)";
+  grid.innerHTML = "";
+  var wallSet = {}; lv.walls.forEach(function(w){ wallSet[key(w[0],w[1])] = 1; });
+  for(var y=0;y<lv.h;y++) for(var x=0;x<lv.w;x++){
+    var c = document.createElement("div");
+    c.className = "cell" + ((x+y)%2 ? " alt" : "");
+    if(wallSet[key(x,y)]){
+      var w = document.createElement("div"); w.className = "wall"; w.textContent = "⚡";
+      c.appendChild(w);
+    }
+    grid.appendChild(c);
+  }
+  /* start pad */
+  var cellPct = 100/Math.max(lv.w,lv.h);
+  var pad = document.createElement("div"); pad.className = "pad";
+  pad.innerHTML = '<div class="ring" style="width:'+(cellPct*.62)+'cqw"></div><label>▶ START</label>';
+  pad.querySelector(".ring").style.width = "34px"; pad.querySelector(".ring").style.height = "34px";
+  place(pad, lv.start[0], lv.start[1]); grid.appendChild(pad);
+  /* dock */
+  var dock = document.createElement("div"); dock.id = "dock";
+  var ds = Math.max(40, Math.min(76, 340/Math.max(lv.w,lv.h)));
+  dock.innerHTML = '<span class="sign">⚡ CHARGING DOCK</span>' +
+    '<div class="arch" style="width:'+ds+'px;height:'+(ds*.78)+'px;font-size:'+(ds*.34)+'px">⚡</div>' +
+    '<div class="base" style="width:'+(ds*1.12)+'px;height:9px"></div>';
+  place(dock, lv.dock[0], lv.dock[1]); grid.appendChild(dock);
+  /* batteries */
+  batEls = {};
+  lv.batteries.forEach(function(b){
+    var el = document.createElement("div"); el.className = "battery";
+    var bw = Math.max(24, Math.min(42, 250/Math.max(lv.w,lv.h)));
+    el.style.width = bw+"px"; el.style.height = (bw*1.5)+"px";
+    el.innerHTML = '<div class="cap"></div><div class="body" style="font-size:'+(bw*.62)+'px">⚡</div>';
+    place(el, b[0], b[1]); grid.appendChild(el);
+    batEls[key(b[0],b[1])] = el;
+  });
+  /* robot */
+  robotEl = document.createElement("div"); robotEl.id = "robot";
+  var rw = Math.max(42, Math.min(84, 430/Math.max(lv.w,lv.h)));
+  robotEl.style.width = rw+"px"; robotEl.style.height = (rw*1.12)+"px";
+  robotEl.innerHTML = '<div class="flip">' + ROBOT_SVG + '</div>';
+  grid.appendChild(robotEl);
+  resetRobot();
+  renderCode();
+  setMsg("Collect " + lv.batteries.length + " batteries, then reach the dock!");
+  $("winOverlay").classList.remove("show");
+  $("levelsOverlay").classList.remove("show");
+}
+function paintLevelStars(){
+  var st = progress.stars[lv.level] || 0, html = "";
+  for(var i=0;i<3;i++) html += '<span class="' + (i<st?"on":"off") + '">★</span>';
+  $("starsPill").innerHTML = html;
+}
+function resetRobot(){
+  robotPos = {x:lv.start[0], y:lv.start[1]}; facing = 1; collected = {};
+  for(var k in batEls) batEls[k].classList.remove("got");
+  if(robotEl){ robotEl.classList.remove("bump","happy"); place(robotEl, robotPos.x, robotPos.y); paintFacing(); }
+  paintBatCount();
+}
+function paintFacing(){
+  if(robotEl) robotEl.querySelector(".flip").style.transform = "scaleX(" + facing + ")";
+}
+function paintBatCount(){
+  var got = Object.keys(collected).length;
+  $("batCount").textContent = got + " / " + lv.batteries.length;
+}
+
+/* ---------- code building ---------- */
+function renderCode(execBlock, badBlock){
+  var strip = $("codeStrip"); strip.innerHTML = "";
+  if(!program.length){
+    strip.innerHTML = '<div class="empty">Your program is empty — tap a block below! 👇</div>';
+    return;
+  }
+  program.forEach(function(cmd,i){
+    var d = DIRS[cmd], b = document.createElement("button");
+    b.className = "chip" + (i===execBlock ? " exec" : "") + (i===badBlock ? " bad" : "");
+    b.style.background = d.bg;
+    b.innerHTML = "<i>" + (i+1) + "</i>" + d.arrow + "<small>" + d.name + "</small>";
+    b.setAttribute("aria-label", "Remove step " + (i+1) + " " + d.name);
+    b.addEventListener("click", function(){
+      if(running) return;
+      program.splice(i,1); beep(330,.07,"square",.05); renderCode();
+    });
+    strip.appendChild(b);
+  });
+  strip.scrollLeft = strip.scrollWidth;
+}
+function addBlock(cmd){
+  if(running || won) return;
+  if(cmd === "X" && !program.some(function(c){ return c !== "X"; })){
+    toast("🔁 REPEAT needs a move before it — add an arrow first!");
+    beep(220,.15,"sawtooth",.06); return;
+  }
+  if(program.length >= lv.par + 14){
+    toast("🧠 Code is full! Shorter code earns more stars ⭐");
+    beep(220,.15,"sawtooth",.06); return;
+  }
+  program.push(cmd);
+  beep(cmd==="X" ? 990 : 660, .07, "triangle", .08);
+  renderCode();
+}
+(function buildBlocks(){
+  var row = $("blocksRow");
+  ["U","R","D","L","X"].forEach(function(cmd){
+    var d = DIRS[cmd], b = document.createElement("button");
+    b.className = "blockBtn"; b.style.background = d.bg;
+    b.innerHTML = (cmd==="X" ? '<span class="x2">×2</span>' : "") + d.arrow + "<small>" + d.name + "</small>";
+    b.setAttribute("aria-label", "Add " + d.name + " block");
+    b.addEventListener("click", function(){ addBlock(cmd); });
+    row.appendChild(b);
+  });
+})();
+$("undoBtn").addEventListener("click", function(){
+  if(running || !program.length) return;
+  program.pop(); beep(330,.07,"square",.05); renderCode();
+});
+$("clearBtn").addEventListener("click", function(){
+  if(running || !program.length) return;
+  program = []; beep(262,.12,"square",.06); renderCode(); setMsg("Code cleared. Build a new program!");
+});
+$("restartBtn").addEventListener("click", function(){
+  beep(523,.1,"triangle",.09); loadLevel(lv.level); toast("↻ Level " + lv.level + " restarted!");
+});
+
+/* expand REPEAT blocks into real moves, remembering which block each came from */
+function expand(){
+  var out = [], prev = null;
+  program.forEach(function(cmd,i){
+    if(cmd === "X"){ if(prev) out.push({dir:prev, block:i}); }
+    else { out.push({dir:cmd, block:i}); prev = cmd; }
+  });
+  return out;
+}
+
+/* ---------- run engine ---------- */
+function paintRunBtn(){
+  var b = $("runBtn");
+  b.className = running ? "stop" : "";
+  b.innerHTML = running ? "<b>⏹ STOP</b><small>STOP CODE</small>" : "<b>▶ RUN</b><small>PLAY CODE</small>";
+}
+function isWall(x,y){
+  if(x<0 || y<0 || x>=lv.w || y>=lv.h) return true;
+  return lv.walls.some(function(w){ return w[0]===x && w[1]===y; });
+}
+function runCode(){
+  if(running){ /* STOP */
+    runToken++; running = false; paintRunBtn(); renderCode();
+    setMsg("⏹ Stopped. Edit your code and RUN again!");
+    beep(262,.15,"square",.07); return;
+  }
+  if(won) return;
+  if(!program.length){
+    toast("👆 Add some arrow blocks first, then press RUN!");
+    beep(220,.15,"sawtooth",.06); return;
+  }
+  resetRobot();
+  running = true; paintRunBtn();
+  var token = ++runToken, steps = expand(), i = 0;
+  setMsg("🤖 Running your code…");
+  beep(784,.12,"triangle",.1); beep(1047,.14,"triangle",.1,.12);
+  function finish(msg, sound){
+    running = false; paintRunBtn(); renderCode();
+    if(msg) setMsg(msg);
+    if(sound) sound();
+  }
+  function step(){
+    if(token !== runToken) return;
+    if(i >= steps.length){
+      var got = Object.keys(collected).length, total = lv.batteries.length;
+      if(got < total)
+        finish("🔋 Program ended — " + (total-got) + " batter" + (total-got===1?"y":"ies") +
+               " still missing! Add more blocks.", function(){ beep(392,.2,"triangle",.09); });
+      else
+        finish("⚡ All batteries collected! Now guide the robot to the CHARGING DOCK.",
+               function(){ beep(392,.2,"triangle",.09); });
+      return;
+    }
+    var s = steps[i], d = DIRS[s.dir];
+    renderCode(s.block);
+    var nx = robotPos.x + d.dx, ny = robotPos.y + d.dy;
+    if(s.dir === "L") facing = -1; else if(s.dir === "R") facing = 1;
+    paintFacing();
+    if(isWall(nx,ny)){
+      robotEl.classList.remove("bump"); void robotEl.offsetWidth; robotEl.classList.add("bump");
+      $("board").classList.remove("flash"); void $("board").offsetWidth; $("board").classList.add("flash");
+      running = false; paintRunBtn(); renderCode(-1, s.block);
+      setMsg("💥 BUMP! Step " + (s.block+1) + " (" + d.name + ") hits a wall. Fix that block!");
+      toast("💥 Bump at step " + (s.block+1) + " — the robot stopped!");
+      beep(140,.3,"sawtooth",.12); beep(98,.35,"sawtooth",.1,.1);
+      if(navigator.vibrate) navigator.vibrate(120);
+      return;
+    }
+    robotPos = {x:nx, y:ny};
+    place(robotEl, nx, ny);
+    beep(520 + i*25, .08, "sine", .06);
+    i++;
+    setTimeout(function(){
+      if(token !== runToken) return;
+      var bk = key(nx,ny);
+      if(batEls[bk] && !collected[bk]){
+        collected[bk] = 1; batEls[bk].classList.add("got"); paintBatCount();
+        beep(1319,.16,"triangle",.12); beep(1760,.2,"triangle",.1,.1);
+        setMsg("🔋 Battery collected! " + Object.keys(collected).length + " / " + lv.batteries.length);
+      }
+      if(nx === lv.dock[0] && ny === lv.dock[1]){
+        if(Object.keys(collected).length === lv.batteries.length){ winLevel(); return; }
+        setMsg("⚡ Dock reached — but collect every battery first! 🔋");
+        beep(330,.2,"triangle",.09);
+      }
+      setTimeout(step, 130);
+    }, 400);
+  }
+  setTimeout(step, 350);
+}
+$("runBtn").addEventListener("click", runCode);
+
+/* ---------- win ---------- */
+function confetti(){
+  var colors = ["#ffd54f","#37e0ff","#69f0ae","#ff8a80","#ba68c8","#64b5f6"];
+  for(var i=0;i<60;i++){
+    var c = document.createElement("div"); c.className = "confetti";
+    c.style.left = Math.random()*100 + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.6 + Math.random()*1.6) + "s";
+    c.style.animationDelay = (Math.random()*.5) + "s";
+    document.body.appendChild(c);
+    (function(el){ setTimeout(function(){ el.remove(); }, 4000); })(c);
+  }
+}
+function winLevel(){
+  won = true; running = false; paintRunBtn(); renderCode();
+  robotEl.classList.add("happy");
+  var blocks = program.length;
+  var stars = blocks <= lv.par ? 3 : blocks <= lv.par + 3 ? 2 : 1;
+  progress.stars[lv.level] = Math.max(progress.stars[lv.level] || 0, stars);
+  progress.unlocked = Math.max(progress.unlocked, Math.min(lv.level + 1, TOTAL));
+  saveProgress(); paintLevelStars();
+  setMsg("🎉 Charged up! Level " + lv.level + " complete!");
+  beep(784,.16,"triangle",.13); beep(988,.16,"triangle",.13,.14);
+  beep(1319,.3,"triangle",.14,.28); beep(1568,.4,"triangle",.12,.44);
+  confetti();
+  /* interstitial on level complete, if the Android bridge is present */
+  try { if (window.AndroidAds && window.AndroidAds.maybeInterstitial) window.AndroidAds.maybeInterstitial(); } catch(e){}
+  setTimeout(function(){
+    $("winTitle").textContent = lv.level === TOTAL ? "🏆 Code Brain Master!" : "🎉 Level " + lv.level + " Complete!";
+    var els = $("winStars").children;
+    for(var i=0;i<3;i++) els[i].className = i < stars ? "on" : "";
+    $("winMsg").textContent =
+      lv.level === TOTAL ? "You finished all " + TOTAL + " levels. Amazing coding brain! 🤖🧠" :
+      stars === 3 ? "⭐⭐⭐ Perfect code — PAR or better, brilliant programmer!" :
+      stars === 2 ? "Great code! Use fewer blocks (PAR " + lv.par + ") for 3 stars." :
+                    "Well done! Shorter code earns more stars — PAR is " + lv.par + " blocks.";
+    $("winStats").textContent = "Blocks used: " + blocks + "  •  PAR: " + lv.par +
+      "  •  Batteries: " + lv.batteries.length + "/" + lv.batteries.length + "  •  Hints: " + hintsUsed;
+    $("nextBtn").textContent = lv.level === TOTAL ? "↻ Play Level 1 Again" : "Next Level ▶";
+    $("winOverlay").classList.add("show");
+  }, 750);
+}
+$("nextBtn").addEventListener("click", function(){
+  beep(880,.1,"triangle",.1); loadLevel(lv.level === TOTAL ? 1 : lv.level + 1);
+});
+$("replayBtn").addEventListener("click", function(){ loadLevel(lv.level); });
+$("winLevelsBtn").addEventListener("click", function(){
+  $("winOverlay").classList.remove("show"); openLevels();
+});
+
+/* ---------- hint via rewarded ad bridge ---------- */
+function grantHint(){
+  pendingHint = false;
+  if(won || running) return;
+  hintsUsed++;
+  var steps = expand(), sol = lv.solution;
+  for(var i=0;i<steps.length;i++){
+    if(steps[i].dir !== sol[i]){
+      renderCode(-1, steps[i].block);
+      toast("💡 Hint: step " + (steps[i].block+1) + " should be " +
+            DIRS[sol[i]].arrow + " " + DIRS[sol[i]].name + " — tap that block to remove it!");
+      setMsg("💡 Fix step " + (steps[i].block+1) + ": it should go " + DIRS[sol[i]].name + ".");
+      beep(1175,.16,"triangle",.12);
+      return;
+    }
+  }
+  if(steps.length >= sol.length){
+    toast("💡 Your code already reaches the dock — press ▶ RUN!");
+    setMsg("💡 Code looks perfect — press RUN!");
+  } else {
+    var next = sol[steps.length];
+    program.push(next); renderCode(program.length-1);
+    toast("💡 Hint: next command is " + DIRS[next].arrow + " " + DIRS[next].name + " — added to your code!");
+    setMsg("💡 Added " + DIRS[next].name + ". Keep building, then RUN!");
+  }
+  beep(1175,.16,"triangle",.12);
+}
+window.onRewardEarned = function(){ if (pendingHint) grantHint(); };
+window.onRewardUnavailable = function(){
+  if (pendingHint){ toast("🎬 Ad unavailable — free hint for you!"); grantHint(); }
+};
+$("hintBtn").addEventListener("click", function(){
+  if(won || running || pendingHint) return;
+  beep(880,.08,"sine",.07);
+  if (window.AndroidAds && typeof window.AndroidAds.showRewarded === "function"){
+    pendingHint = true;
+    var shown;
+    try { shown = window.AndroidAds.showRewarded(); } catch(e){ shown = false; }
+    if (shown === false){ pendingHint = false; grantHint(); } /* no ad ready -> free hint */
+    else toast("🎬 Watch the ad to earn your hint…");
+  } else {
+    grantHint(); /* offline / web version: no ad bridge, hint is free */
+  }
+});
+
+/* ---------- level select, help, sound, keys ---------- */
+function openLevels(){
+  var grid = $("levelGrid"); grid.innerHTML = "";
+  $("totalStarsLine").textContent = "⭐ " + totalStars() + " / " + (TOTAL*3) + " stars collected";
+  for(var n=1;n<=TOTAL;n++){
+    (function(n){
+      var b = document.createElement("button");
+      var locked = n > progress.unlocked, st = progress.stars[n] || 0;
+      b.className = "lvlBtn" + (locked ? " locked" : "") + (lv && n === lv.level ? " current" : "");
+      b.innerHTML = locked ? "🔒" : (n + "<small>" + ("★★★".slice(0,st) || "☆☆☆") + "</small>");
+      b.setAttribute("aria-label", locked ? ("Level " + n + " locked") : ("Play level " + n));
+      if(!locked) b.addEventListener("click", function(){ beep(880,.08,"triangle",.09); loadLevel(n); });
+      grid.appendChild(b);
+    })(n);
+  }
+  $("levelsOverlay").classList.add("show");
+}
+$("levelBtn").addEventListener("click", openLevels);
+$("closeLevelsBtn").addEventListener("click", function(){ $("levelsOverlay").classList.remove("show"); });
+$("helpBtn").addEventListener("click", function(){ $("helpOverlay").classList.add("show"); });
+$("closeHelpBtn").addEventListener("click", function(){ $("helpOverlay").classList.remove("show"); });
+function paintSound(){ $("soundBtn").textContent = progress.sound ? "🔊" : "🔇"; }
+$("soundBtn").addEventListener("click", function(){
+  progress.sound = !progress.sound; saveProgress(); paintSound();
+  if(progress.sound) beep(880,.1,"triangle",.1);
+});
+document.addEventListener("keydown", function(e){
+  var map = {ArrowUp:"U",ArrowRight:"R",ArrowDown:"D",ArrowLeft:"L"};
+  if(map[e.key]){ e.preventDefault(); addBlock(map[e.key]); }
+  else if(e.key === "Enter") runCode();
+  else if(e.key === "Backspace"){ e.preventDefault(); $("undoBtn").click(); }
+});
+
+/* ---------- start ---------- */
+paintSound();
+loadLevel(Math.min(Math.max(progress.level || 1, 1), Math.min(progress.unlocked, TOTAL)));
+</script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Number Tower Puzzle</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;min-height:100%}
+body{font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;color:#fff;overflow-x:hidden;
+background:linear-gradient(180deg,#0b7fe8 0%,#35a7f5 30%,#8f7bf0 62%,#5b3fd6 100%) fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;
+background:radial-gradient(circle at 12% 22%,rgba(255,255,255,.85) 0 34px,transparent 55px),
+radial-gradient(circle at 88% 30%,rgba(255,255,255,.7) 0 28px,transparent 50px),
+radial-gradient(circle at 78% 66%,rgba(255,182,232,.55) 0 44px,transparent 75px),
+radial-gradient(circle at 8% 72%,rgba(140,240,255,.5) 0 40px,transparent 70px)}
+#app{position:relative;max-width:540px;margin:0 auto;padding:8px 14px 10px;min-height:100dvh;display:flex;flex-direction:column;gap:5px}
+/* top bar */
+.topbar{display:flex;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:3px solid rgba(255,255,255,.85);cursor:pointer;
+background:radial-gradient(circle at 32% 28%,#7fd0ff,#0b6fd6 70%);color:#fff;font-size:19px;font-weight:900;
+box-shadow:0 4px 0 #084e96,0 7px 14px rgba(0,40,90,.35);display:grid;place-items:center}
+.iconbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #084e96}
+.pill{flex:1;display:flex;align-items:center;gap:6px;background:rgba(4,45,105,.72);border:2px solid rgba(255,255,255,.35);
+border-radius:999px;padding:5px 6px 5px 10px;font-weight:900;font-size:17px;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+.pill .plus{margin-left:auto;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#a6f27a,#35b90d 72%);
+display:grid;place-items:center;font-size:18px;box-shadow:0 3px 0 #1e7a05}
+.coin{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff3a6,#ffc61a 60%,#f08c00);
+display:grid;place-items:center;color:#fff;font-size:15px;text-shadow:0 1px 2px #b96a00;box-shadow:0 2px 0 #b96a00}
+.starIco{color:#ffd21f;font-size:23px;text-shadow:0 2px 0 #c47f00,0 0 8px rgba(255,210,31,.8);line-height:1}
+/* title */
+.title{text-align:center;line-height:.92;margin-top:2px;position:relative}
+.title .l1{font-size:40px;font-weight:1000;letter-spacing:.5px;color:#fff;
+text-shadow:0 3px 0 #2b6fd4,0 6px 0 #174a9e,0 9px 16px rgba(0,30,90,.45),-2px 0 0 #2b6fd4,2px 0 0 #2b6fd4}
+.title .l2{font-size:38px;white-space:nowrap;font-weight:1000;letter-spacing:.5px}
+.title .tw{color:#ffb400;text-shadow:0 3px 0 #d96a00,0 6px 0 #9e4a00,0 9px 16px rgba(0,30,90,.45)}
+.title .pz{color:#69e01e;text-shadow:0 3px 0 #2f9e05,0 6px 0 #1c6b02,0 9px 16px rgba(0,30,90,.45)}
+.brain{position:absolute;right:0;top:-4px;font-size:36px;filter:drop-shadow(0 4px 5px rgba(0,30,90,.4));transform:rotate(6deg)}
+/* level row */
+.levelrow{display:flex;align-items:center;gap:8px}
+.levelpill{background:linear-gradient(180deg,#b04df5,#7b1fd6);border:2px solid rgba(255,255,255,.6);border-radius:14px;
+padding:7px 14px;font-weight:1000;font-size:18px;box-shadow:0 4px 0 #4c0f8c,0 7px 13px rgba(40,0,90,.35);white-space:nowrap}
+.progress{flex:1;background:rgba(4,45,105,.65);border:2px solid rgba(255,255,255,.4);border-radius:999px;height:30px;position:relative;overflow:hidden}
+.progress .fill{height:100%;width:66%;background:linear-gradient(180deg,#c6f76a,#57c90d);border-radius:999px;transition:width .4s}
+.progress .ptxt{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:14px;text-shadow:0 1px 3px #0009}
+.progress .pstars{position:absolute;top:-1px;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:3px;color:#ffd21f;text-shadow:0 1px 2px #0008}
+.brainpill{background:linear-gradient(180deg,#eaf6ff,#bfe3ff);color:#174a9e;border-radius:14px;padding:8px 11px;font-weight:1000;font-size:14px;
+box-shadow:0 4px 0 #6fa8d8;white-space:nowrap}
+/* cards */
+.cards{display:grid;grid-template-columns:1fr 1.25fr;gap:10px}
+.card{background:linear-gradient(180deg,#ffffff,#e8f4ff);color:#173a6e;border-radius:18px;padding:7px 11px;
+box-shadow:0 5px 0 rgba(20,70,140,.45),0 10px 18px rgba(0,30,90,.28);border:2px solid rgba(255,255,255,.9)}
+.card h3{margin:0 0 3px;font-size:15px;line-height:1.15;color:#173a6e}
+.card .big{font-size:29px;font-weight:1000;color:#8b1fd6;line-height:1;text-align:center}
+.card .sub{text-align:center;font-weight:800;font-size:13px;margin:2px 0 6px}
+.targetpill{background:linear-gradient(180deg,#b04df5,#7b1fd6);color:#fff;text-align:center;font-weight:1000;border-radius:999px;padding:5px;font-size:15px;box-shadow:0 3px 0 #4c0f8c}
+.card ul{margin:2px 0 0;padding:0;list-style:none;font-size:12.5px;font-weight:800;line-height:1.3}
+.card li{margin:3px 0}
+.q{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#1b8fe8;color:#fff;font-size:13px;vertical-align:-4px}
+/* tower */
+.towerwrap{position:relative;padding-top:2px}
+.tower{display:flex;flex-direction:column;align-items:center}
+.trow{display:flex;gap:7px;justify-content:center;margin-top:-5px}
+.trow:first-child{margin-top:0}
+.slot{width:96px;height:84px;border-radius:19px;position:relative;cursor:pointer;display:grid;place-items:center;
+font-size:40px;font-weight:1000;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.28)}
+.slot.empty{background:rgba(255,255,255,.16);border:3px dashed rgba(255,255,255,.85);
+box-shadow:inset 0 0 24px rgba(160,230,255,.55),0 0 18px rgba(140,220,255,.45)}
+.slot.empty:after{content:"＋";font-size:26px;color:rgba(255,255,255,.85);text-shadow:none}
+.slot.filled{border:3px solid rgba(255,255,255,.55)}
+.slot.filled:before,.trayblock:before{content:"";position:absolute;left:8px;right:8px;top:6px;height:34%;border-radius:13px;
+background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.06));pointer-events:none}
+.slot.correct{outline:4px solid #7dff4d;outline-offset:2px}
+.slot.wrong{outline:4px solid #ff4757;outline-offset:2px;animation:shake .45s}
+.slot.hinted{animation:pop .5s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+.podium{width:78%;height:24px;margin:-7px auto 0;border-radius:50%;
+background:radial-gradient(ellipse at 50% 32%,#ffe3ae,#e8a84e 55%,#a8641c 100%);
+box-shadow:0 8px 0 #7c4a12,0 14px 22px rgba(30,10,80,.45),0 0 26px rgba(190,90,255,.55)}
+.eq{margin:9px auto 0;width:fit-content;max-width:96%;background:#fff;color:#173a6e;font-weight:1000;font-size:19px;
+border-radius:999px;padding:7px 18px;box-shadow:0 4px 0 rgba(20,70,140,.45)}
+.eq b{color:#1faa05}
+.msg{min-height:21px;text-align:center;font-weight:1000;font-size:16px;text-shadow:0 2px 4px rgba(0,30,90,.6);margin-top:5px}
+.movesrow{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:14px;text-shadow:0 2px 4px rgba(0,30,90,.6)}
+.moves{background:rgba(4,45,105,.65);border:2px solid rgba(255,255,255,.4);padding:5px 13px;border-radius:999px}
+/* tray */
+.tray{background:linear-gradient(180deg,#0a4fa8,#062f73);border:3px solid rgba(140,210,255,.65);border-radius:24px;
+padding:10px;box-shadow:inset 0 3px 12px rgba(0,0,0,.45),0 10px 20px rgba(0,20,70,.4)}
+.traygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.trayblock{height:66px;border-radius:17px;position:relative;cursor:pointer;display:grid;place-items:center;border:3px solid rgba(255,255,255,.5);
+font-size:32px;font-weight:1000;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.28);transition:transform .13s}
+.trayblock.used{opacity:.18;filter:grayscale(.7);transform:scale(.92);pointer-events:none}
+.trayblock.sel{transform:translateY(-9px) scale(1.07);outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 22px #fff}
+.c0{background:linear-gradient(180deg,#ff8fa8,#f43f6e 55%,#c21847);box-shadow:0 6px 0 #8c0f33,0 10px 16px rgba(0,0,0,.35)}
+.c1{background:linear-gradient(180deg,#6fc6ff,#1b8fe8 55%,#0b5fc0);box-shadow:0 6px 0 #08407f,0 10px 16px rgba(0,0,0,.35)}
+.c2{background:linear-gradient(180deg,#a6f27a,#3ec90d 55%,#1f9103);box-shadow:0 6px 0 #146102,0 10px 16px rgba(0,0,0,.35)}
+.c3{background:linear-gradient(180deg,#d29bff,#9333ea 55%,#6b14b8);box-shadow:0 6px 0 #470b7d,0 10px 16px rgba(0,0,0,.35)}
+.c4{background:linear-gradient(180deg,#ffd76a,#ffb400 55%,#e07f00);box-shadow:0 6px 0 #9e5600,0 10px 16px rgba(0,0,0,.35)}
+.c5{background:linear-gradient(180deg,#6ff2e2,#0fc4b4 55%,#078a80);box-shadow:0 6px 0 #055c55,0 10px 16px rgba(0,0,0,.35)}
+.c6{background:linear-gradient(180deg,#ffb3e6,#f254c4 55%,#bc1d8d);box-shadow:0 6px 0 #7d125e,0 10px 16px rgba(0,0,0,.35)}
+.c7{background:linear-gradient(180deg,#ffb37a,#ff7a1a 55%,#d65300);box-shadow:0 6px 0 #8f3800,0 10px 16px rgba(0,0,0,.35)}
+/* buttons */
+.btnrow{display:flex;align-items:flex-end;gap:14px;padding:2px 4px 0}
+.tool{text-align:center;font-weight:1000;font-size:14px;text-shadow:0 2px 4px rgba(0,30,90,.6)}
+.tool button{width:54px;height:54px;border-radius:50%;border:3px solid rgba(255,255,255,.75);cursor:pointer;color:#fff;font-size:27px;position:relative;display:grid;place-items:center}
+.tool button:active{transform:translateY(3px)}
+.hintb{background:radial-gradient(circle at 32% 28%,#ffe98a,#ffb400 68%);box-shadow:0 5px 0 #9e5600,0 0 20px rgba(255,190,0,.8)}
+.undob{background:radial-gradient(circle at 32% 28%,#7fd0ff,#0b6fd6 70%);box-shadow:0 5px 0 #084e96}
+.shufb{background:radial-gradient(circle at 32% 28%,#d29bff,#7b1fd6 70%);box-shadow:0 5px 0 #4c0f8c}
+.badge{position:absolute;top:-5px;right:-5px;background:#0b4fa8;border:2px solid #fff;border-radius:50%;width:23px;height:23px;font-size:13px;font-weight:1000;display:grid;place-items:center}
+.check{margin-left:auto;flex:1;max-width:215px;height:58px;border-radius:999px;border:3px solid rgba(255,255,255,.8);cursor:pointer;
+background:linear-gradient(180deg,#a6f27a,#3ec90d 55%,#1f9103);color:#fff;font-size:27px;font-weight:1000;
+text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 6px 0 #146102,0 11px 18px rgba(0,40,0,.4)}
+.check:active{transform:translateY(4px);box-shadow:0 2px 0 #146102}
+/* overlay */
+.overlay{position:fixed;inset:0;background:rgba(8,16,70,.66);display:none;place-items:center;z-index:20;padding:20px}
+.overlay.show{display:grid}
+.panel{background:linear-gradient(180deg,#fff,#e8f4ff);color:#173a6e;border-radius:28px;padding:26px 24px;text-align:center;max-width:400px;width:100%;
+box-shadow:0 12px 0 rgba(20,70,140,.5),0 24px 44px rgba(0,0,0,.45);animation:pop .45s}
+.panel h2{margin:0 0 6px;font-size:34px;color:#7b1fd6}
+.panel p{font-weight:800;margin:6px 0 14px;line-height:1.45}
+.winstars{font-size:52px;letter-spacing:8px;color:#ffd21f;text-shadow:0 3px 0 #c47f00}
+.winstars .off{color:#cfd9e6;text-shadow:none}
+.bigbtn{display:block;width:100%;margin:9px 0;padding:15px;border:none;border-radius:999px;cursor:pointer;color:#fff;font-size:21px;font-weight:1000;
+background:linear-gradient(180deg,#a6f27a,#3ec90d 55%,#1f9103);box-shadow:0 6px 0 #146102;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.bigbtn.alt{background:linear-gradient(180deg,#6fc6ff,#1b8fe8 55%,#0b5fc0);box-shadow:0 6px 0 #08407f}
+.confetti{position:fixed;top:-14px;width:11px;height:17px;z-index:30;pointer-events:none;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(108vh) rotate(720deg)}}
+@media (max-width:400px){.title .l1{font-size:39px}.title .l2{font-size:37px}.slot{width:82px;height:76px;font-size:38px}.trayblock{height:64px;font-size:31px}.brain{font-size:34px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause">❚❚</button>
+    <div class="pill"><span class="coin">★</span><span id="coins">1,250</span><span class="plus">+</span></div>
+    <div class="pill"><span class="starIco">★</span><span id="stars">18</span><span class="plus">+</span></div>
+    <button class="iconbtn" id="gearBtn" aria-label="Help">⚙</button>
+  </div>
+
+  <div class="title"><div class="brain">🧠</div>
+    <div class="l1">Number</div>
+    <div class="l2"><span class="tw">Tower</span> <span class="pz">Puzzle</span></div>
+  </div>
+
+  <div class="levelrow">
+    <div class="levelpill">🚩 Level <span id="level">15</span></div>
+    <div class="progress"><div class="fill" id="pfill"></div><div class="ptxt" id="ptxt">★ 0 / 6 blocks</div></div>
+    <div class="brainpill">🧠 Brain Training</div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>💡 Make the tower total</h3>
+      <div class="big" id="targetBig">30</div>
+      <div class="sub">Bottom row = <span id="targetSub">30</span></div>
+      <div class="targetpill">🎯 Target: <span id="targetPill">30</span></div>
+    </div>
+    <div class="card">
+      <h3>How to Play <span class="q">?</span></h3>
+      <ul>
+        <li>🧱 Tap a block, then tap a slot</li>
+        <li>➕ Each block = sum of the 2 below it</li>
+        <li>🏆 Bottom 3 must add up to the Target</li>
+        <li>↩ Tap a placed block to remove it</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="towerwrap">
+    <div class="tower" id="tower"></div>
+    <div class="podium"></div>
+    <div class="eq" id="eq">? + ? + ? = <b>30</b></div>
+    <div class="msg" id="msg">Build the tower! 🧱</div>
+  </div>
+
+  <div class="movesrow"><span>Tap blocks to build ⤴</span><span class="moves">✨ Moves: <span id="moves">0</span></span></div>
+
+  <div class="tray"><div class="traygrid" id="tray"></div></div>
+
+  <div class="btnrow">
+    <div class="tool"><button class="hintb" id="hintBtn">💡<span class="badge" id="hintBadge">3</span></button>Hint</div>
+    <div class="tool"><button class="undob" id="undoBtn">↩</button>Undo</div>
+    <div class="tool"><button class="shufb" id="shuffleBtn">🔀</button>Shuffle</div>
+    <button class="check" id="checkBtn">✓ Check</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+// slots: 0 top, 1 midL, 2 midR, 3 botL, 4 botM, 5 botR
+const ROWS=[[0],[1,2],[3,4,5]];
+let level=parseInt(localStorage.getItem("ntp_level")||"15",10);
+let coins=parseInt(localStorage.getItem("ntp_coins")||"1250",10);
+let stars=parseInt(localStorage.getItem("ntp_stars")||"18",10);
+let solution=[],target=0,tray=[],slots=[null,null,null,null,null,null];
+let selected=null,history=[],moves=0,hintsLeft=3,checks=0,hintsUsed=0,won=false;
+let audioCtx=null;
+function beep(f,d){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type="sine";
+  g.gain.setValueAtTime(.14,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(d||.14));
+  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(d||.14));}catch(e){}}
+function rng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffleArr(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor((r?r():Math.random())*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function genLevel(lv){
+  const r=rng(lv*7919+104729);
+  const lo=2+Math.min(6,Math.floor(lv/4)), hi=lo+6+Math.min(8,Math.floor(lv/2));
+  let bot=null,sol=null;
+  for(let tries=0;tries<4000;tries++){
+    const a=lo+Math.floor(r()*(hi-lo+1)),b=lo+Math.floor(r()*(hi-lo+1)),c=lo+Math.floor(r()*(hi-lo+1));
+    if(a===b||b===c||a===c)continue;
+    const m1=a+b,m2=b+c,t=m1+m2;
+    const vals=[t,m1,m2,a,b,c];
+    if(new Set(vals).size!==6)continue;      // all distinct = clean puzzle
+    bot=[a,b,c];sol=vals;break;
+  }
+  if(!sol){bot=[6,10,14];sol=[40,16,24,6,10,14]}
+  solution=sol;target=bot[0]+bot[1]+bot[2];
+  const distractors=lv<3?0:(lv<8?1:2);
+  const values=sol.slice();
+  let guard=0;
+  while(values.length<6+distractors&&guard++<500){
+    const v=2+Math.floor(r()*(solution[0]-1));
+    if(!values.includes(v))values.push(v);
+  }
+  shuffleArr(values,r);
+  tray=values.map((v,i)=>({id:i,val:v,color:i%8}));
+  slots=[null,null,null,null,null,null];selected=null;history=[];moves=0;checks=0;hintsUsed=0;hintsLeft=3;won=false;
+}
+function save(){try{localStorage.setItem("ntp_level",level);localStorage.setItem("ntp_coins",coins);localStorage.setItem("ntp_stars",stars)}catch(e){}}
+function snapshot(){history.push(JSON.stringify({slots:slots,moves:moves}));if(history.length>60)history.shift()}
+function itemById(id){return tray.find(t=>t.id===id)}
+function slotVal(i){return slots[i]===null?null:itemById(slots[i]).val}
+function render(marks){
+  marks=marks||{};
+  $("level").textContent=level;
+  $("coins").textContent=coins.toLocaleString("en-US");
+  $("stars").textContent=stars;
+  $("targetBig").textContent=target;$("targetSub").textContent=target;$("targetPill").textContent=target;
+  $("moves").textContent=moves;$("hintBadge").textContent=hintsLeft;
+  const placed=slots.filter(s=>s!==null).length;
+  $("ptxt").textContent="★ "+placed+" / 6 blocks";
+  $("pfill").style.width=(placed/6*100)+"%";
+  const b=[slotVal(3),slotVal(4),slotVal(5)];
+  const sum=b.every(v=>v!==null)?b[0]+b[1]+b[2]:null;
+  $("eq").innerHTML=b.map(v=>v===null?"?":v).join(" + ")+" = "+(sum===null?"<b>"+target+"</b>":(sum===target?"<b>"+sum+" ✓</b>":sum+" (target "+target+")"));
+  // tower
+  const tw=$("tower");tw.innerHTML="";
+  ROWS.forEach(row=>{
+    const r=document.createElement("div");r.className="trow";
+    row.forEach(i=>{
+      const d=document.createElement("div");
+      if(slots[i]===null){d.className="slot empty"}
+      else{const it=itemById(slots[i]);d.className="slot filled c"+it.color;d.textContent=it.val}
+      if(marks[i]==="ok")d.classList.add("correct");
+      if(marks[i]==="bad")d.classList.add("wrong");
+      if(marks[i]==="hint")d.classList.add("hinted");
+      d.onclick=()=>tapSlot(i);
+      r.appendChild(d);
+    });
+    tw.appendChild(r);
+  });
+  // tray
+  const tr=$("tray");tr.innerHTML="";
+  tray.forEach(it=>{
+    const d=document.createElement("div");
+    d.className="trayblock c"+it.color+(slots.includes(it.id)?" used":"")+(selected===it.id?" sel":"");
+    d.textContent=it.val;
+    d.onclick=()=>{if(won)return;selected=(selected===it.id?null:it.id);beep(selected===null?440:660,.08);render()};
+    tr.appendChild(d);
+  });
+}
+function setMsg(t){$("msg").textContent=t}
+function tapSlot(i){
+  if(won)return;
+  if(selected!==null){
+    snapshot();
+    slots[i]=selected;               // any block that was here returns to tray
+    selected=null;moves++;beep(740,.12);setMsg("Nice! Keep building 🧱");render();
+  }else if(slots[i]!==null){
+    snapshot();slots[i]=null;moves++;beep(380,.1);setMsg("Block removed. Pick another!");render();
+  }else{
+    setMsg("First tap a block below 👇");beep(300,.1);
+  }
+}
+$("undoBtn").onclick=()=>{
+  if(!history.length){setMsg("Nothing to undo.");return}
+  const s=JSON.parse(history.pop());slots=s.slots;moves=s.moves;selected=null;won=false;
+  beep(500,.1);setMsg("Undone ↩");render();
+};
+$("shuffleBtn").onclick=()=>{shuffleArr(tray);selected=null;beep(580,.1);setMsg("Tray shuffled 🔀");render()};
+$("hintBtn").onclick=()=>{
+  if(won)return;
+  if(hintsLeft<=0){setMsg("No hints left this level! 💡");beep(280,.15);return}
+  // first slot (bottom-up) that doesn't hold its solution value
+  const order=[3,4,5,1,2,0];
+  const i=order.find(idx=>slotVal(idx)!==solution[idx]);
+  if(i===undefined){setMsg("The tower already matches — press Check! ✓");return}
+  snapshot();
+  const need=solution[i];
+  let it=tray.find(t=>t.val===need&&!slots.includes(t.id));
+  if(!it){ // it's sitting in a wrong slot: lift it out
+    const from=slots.findIndex(s=>s!==null&&itemById(s).val===need);
+    it=itemById(slots[from]);slots[from]=null;
+  }
+  slots[i]=it.id;selected=null;hintsLeft--;hintsUsed++;moves++;
+  beep(880,.16);setMsg("Hint: "+need+" belongs there 💡");
+  const marks={};marks[i]="hint";render(marks);
+};
+$("checkBtn").onclick=()=>{
+  if(won)return;
+  const placed=slots.filter(s=>s!==null).length;
+  if(placed<6){setMsg("Fill all 6 blocks first! ("+placed+"/6) 🧱");beep(300,.15);render();return}
+  checks++;
+  const v=[0,1,2,3,4,5].map(slotVal);
+  const bottomOK=(v[3]+v[4]+v[5]===target);
+  const midLOK=(v[1]===v[3]+v[4]), midROK=(v[2]===v[4]+v[5]), topOK=(v[0]===v[1]+v[2]);
+  const marks={};
+  marks[3]=marks[4]=marks[5]=bottomOK?"ok":"bad";
+  marks[1]=midLOK?"ok":"bad";marks[2]=midROK?"ok":"bad";marks[0]=topOK?"ok":"bad";
+  if(bottomOK&&midLOK&&midROK&&topOK){win();return}
+  beep(240,.22);
+  let hint;
+  if(!bottomOK)hint="Bottom row makes "+(v[3]+v[4]+v[5])+", target is "+target+" 🎯";
+  else if(!midLOK)hint="Middle-left should be "+v[3]+" + "+v[4]+" = "+(v[3]+v[4])+" ➕";
+  else if(!midROK)hint="Middle-right should be "+v[4]+" + "+v[5]+" = "+(v[4]+v[5])+" ➕";
+  else hint="Top should be "+v[1]+" + "+v[2]+" = "+(v[1]+v[2])+" ➕";
+  setMsg("Not yet! "+hint);
+  render(marks);
+};
+function win(){
+  won=true;
+  const earned=(checks<=1&&hintsUsed===0)?3:((checks<=3&&hintsUsed<=1)?2:1);
+  const bonus=30+earned*20;
+  coins+=bonus;stars+=earned;save();
+  render({0:"ok",1:"ok",2:"ok",3:"ok",4:"ok",5:"ok"});
+  setMsg("🎉 Tower complete! +"+bonus+" coins");
+  [660,880,1100,1320].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*130));
+  confetti();
+  try{if(window.AndroidAds&&typeof AndroidAds.maybeInterstitial==="function")AndroidAds.maybeInterstitial()}catch(e){}
+  setTimeout(()=>{
+    showPanel('<div class="winstars">'+"★".repeat(earned)+'<span class="off">'+"★".repeat(3-earned)+'</span></div>'+
+      "<h2>Level "+level+" Complete! 🎉</h2>"+
+      "<p>Bottom row = "+target+" ✓<br>Every block = sum of the 2 below ✓<br><b>+"+bonus+" coins</b> &nbsp;•&nbsp; Moves: "+moves+"</p>"+
+      '<button class="bigbtn" id="nextBtn">Next Level ▶</button>'+
+      '<button class="bigbtn alt" id="replayBtn">Play Again ↻</button>');
+    $("nextBtn").onclick=()=>{level++;save();hidePanel();genLevel(level);setMsg("Level "+level+" — build the tower! 🧱");render()};
+    $("replayBtn").onclick=()=>{hidePanel();genLevel(level);setMsg("Build the tower! 🧱");render()};
+  },750);
+}
+function confetti(){
+  const cols=["#ff4757","#ffb400","#3ec90d","#1b8fe8","#9333ea","#f254c4"];
+  for(let i=0;i<70;i++){
+    const c=document.createElement("div");c.className="confetti";
+    c.style.left=Math.random()*100+"vw";c.style.background=cols[i%cols.length];
+    c.style.animationDuration=(1.6+Math.random()*1.6)+"s";c.style.animationDelay=(Math.random()*.5)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),4200);
+  }
+}
+function showPanel(html){$("panel").innerHTML=html;$("overlay").classList.add("show")}
+function hidePanel(){$("overlay").classList.remove("show")}
+$("pauseBtn").onclick=()=>{
+  showPanel("<h2>⏸ Paused</h2><p>Level "+level+" • Target "+target+"<br>Each block = sum of the 2 below it.<br>Bottom 3 must add up to the Target.</p>"+
+    '<button class="bigbtn" id="resumeBtn">▶ Resume</button><button class="bigbtn alt" id="restartBtn">↻ Restart Level</button>');
+  $("resumeBtn").onclick=hidePanel;
+  $("restartBtn").onclick=()=>{hidePanel();genLevel(level);setMsg("Build the tower! 🧱");render()};
+};
+$("gearBtn").onclick=()=>{
+  showPanel("<h2>How to Play ❓</h2><p>🧱 Tap a tray block, then tap a tower slot.<br>↩ Tap a placed block to remove it.<br>➕ Every block equals the <b>sum of the 2 blocks below it</b>.<br>🎯 The bottom 3 blocks must add up to the <b>Target</b>.<br>💡 Hint places one correct block.<br>✓ Press Check when the tower is full.</p>"+
+    '<button class="bigbtn" id="gotBtn">Got it! 👍</button>');
+  $("gotBtn").onclick=hidePanel;
+};
+genLevel(level);render();
+</script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Tunnel Brain 3D</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#2a0a5e 0%,#12022b 60%);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+h1{margin:10px 8px 2px;font-size:clamp(22px,6vw,34px);text-align:center;background:linear-gradient(90deg,#ff2fd6,#00e5ff,#ffd54a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 24px rgba(0,229,255,.25)}
+.tag{opacity:.85;font-size:13px;margin:0 10px 6px;text-align:center}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:4px}
+.pill{background:rgba(255,255,255,.08);border:1px solid #ff2fd6;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px;box-shadow:0 0 12px rgba(0,229,255,.35)}
+#wrap{position:relative;width:min(94vw,480px)}
+canvas{width:100%;display:block;border-radius:18px;background:rgba(0,0,0,.35);box-shadow:0 0 30px #00e5ff,inset 0 0 40px rgba(0,0,0,.6);touch-action:none}
+.btns{display:flex;gap:10px;margin:10px;flex-wrap:wrap;justify-content:center}
+button{border:0;border-radius:999px;padding:12px 20px;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(90deg,#00e5ff,#ff2fd6);box-shadow:0 4px 18px rgba(0,0,0,.5),0 0 16px #ff2fd6;cursor:pointer}
+button:active{transform:scale(.96)}
+.dpad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;margin:2px 0 14px}
+.dpad button{padding:12px 0;font-size:20px}
+.dpad .sp{visibility:hidden}
+#msg{min-height:22px;font-weight:700;color:#ffd54a;text-align:center;margin:2px}
+#win{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,0,25,.82);border-radius:18px;text-align:center;padding:16px}
+#win h2{font-size:32px;margin:4px}
+#win .stars{font-size:44px;letter-spacing:6px}
+</style></head><body>
+<h1>Neon Tunnel Brain 3D</h1><p class="tag">Race through the neon tunnel rings!</p>
+<div class="hud">
+<span class="pill">Level <span id="lv">1</span>/30</span>
+<span class="pill">⭐ <span id="sc">0</span>/3</span>
+<span class="pill">🔑 <span id="key">No</span></span>
+<span class="pill">Moves <span id="mv">0</span></span>
+<span class="pill">⏱ <span id="tm">0:00</span></span>
+</div>
+<div id="wrap"><canvas id="cv" width="720" height="720"></canvas>
+<div id="win"><h2>🎉 Level Complete!</h2><div class="stars" id="wstars"></div>
+<p id="wtext"></p><button id="next">Next Level ▶</button></div></div>
+<div id="msg">Collect 3 stars and the key, then reach the 🧠 brain!</div>
+<div class="btns">
+<button id="hint">💡 Hint (<span id="hints">3</span>)</button>
+<button id="rotate">⟳ Rotate</button>
+<button id="restart">↻ Restart</button>
+<button id="prev">◀ Level</button>
+<button id="nextlv">Level ▶</button>
+<button id="sound">🔊</button>
+</div>
+<div class="dpad">
+<span class="sp"></span><button data-d="0,-1">▲</button><span class="sp"></span>
+<button data-d="-1,0">◀</button><button data-d="0,1">▼</button><button data-d="1,0">▶</button>
+</div>
+<script>
+"use strict";
+const CFG={title:"Neon Tunnel Brain 3D",warp:"tunnel",c1:"#ff2fd6",c2:"#00e5ff",c3:"#ffd54a",slug:"neon-tunnel-brain-3d"};
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Maze: cells with walls [N,E,S,W]; recursive backtracker, seeded per level.
+function genMaze(level,seedBase){
+  const n=Math.min(7+Math.floor((level-1)/3),13);
+  const rnd=mulberry32((seedBase||12345)+level*7919);
+  const cells=[];for(let y=0;y<n;y++){cells.push([]);for(let x=0;x<n;x++)cells[y].push({x,y,w:[1,1,1,1],v:0})}
+  const stack=[cells[0][0]];cells[0][0].v=1;
+  const D=[[0,-1,0,2],[1,0,1,3],[0,1,2,0],[-1,0,3,1]];
+  while(stack.length){const c=stack[stack.length-1];
+    const opts=D.filter(d=>{const nx=c.x+d[0],ny=c.y+d[1];return nx>=0&&ny>=0&&nx<n&&ny<n&&!cells[ny][nx].v});
+    if(!opts.length){stack.pop();continue}
+    const d=opts[Math.floor(rnd()*opts.length)],nx=c.x+d[0],ny=c.y+d[1];
+    c.w[d[2]]=0;cells[ny][nx].w[d[3]]=0;cells[ny][nx].v=1;stack.push(cells[ny][nx]);}
+  // knock out a few extra walls for loops on higher levels
+  for(let i=0;i<level;i++){const x=Math.floor(rnd()*n),y=Math.floor(rnd()*n),d=D[Math.floor(rnd()*4)];
+    const nx=x+d[0],ny=y+d[1];if(nx>=0&&ny>=0&&nx<n&&ny<n){cells[y][x].w[d[2]]=0;cells[ny][nx].w[d[3]]=0}}
+  return{n,cells};
+}
+function bfs(maze,sx,sy){
+  const{n,cells}=maze,dist={},prev={},q=[[sx,sy]];dist[sx+","+sy]=0;
+  const D=[[0,-1,0],[1,0,1],[0,1,2],[-1,0,3]];
+  while(q.length){const[x,y]=q.shift();
+    for(const d of D){if(cells[y][x].w[d[2]])continue;const nx=x+d[0],ny=y+d[1],k=nx+","+ny;
+      if(!(k in dist)){dist[k]=dist[x+","+y]+1;prev[k]=[x,y];q.push([nx,ny])}}}
+  return{dist,prev};
+}
+function pathTo(prev,sx,sy,tx,ty){const p=[];let cur=[tx,ty];
+  while(!(cur[0]===sx&&cur[1]===sy)){p.push(cur);cur=prev[cur[0]+","+cur[1]];if(!cur)return null}
+  return p.reverse()}
+
+if(typeof document!=="undefined"){
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+let level=parseInt(localStorage.getItem(CFG.slug+"-level")||"1",10);
+let unlocked=parseInt(localStorage.getItem(CFG.slug+"-unlocked")||"1",10);
+let maze,px,py,stars,keyPos,goal,hasKey,gotStars,moves,hints,hintPath=[],rot=0,seconds,timer=null,soundOn=true,optimal=1;
+let AC=null;function beep(f,d){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.08;
+  o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.12));o.stop(AC.currentTime+(d||.12))}catch(e){}}
+function seedBase(){let s=0;for(const ch of CFG.slug)s=(s*31+ch.charCodeAt(0))|0;return s}
+function start(lv){
+  level=Math.max(1,Math.min(30,lv));maze=genMaze(level,seedBase());
+  const{dist}=bfs(maze,0,0);const n=maze.n;
+  const sorted=Object.keys(dist).sort((a,b)=>dist[b]-dist[a]);
+  const far=sorted.filter(k=>dist[k]>=n);
+  const pick=i=>{const k=far[Math.min(i,far.length-1)];const[a,b]=k.split(",").map(Number);return{x:a,y:b}};
+  goal=pick(0);keyPos=pick(Math.floor(far.length/3));
+  stars=[pick(Math.floor(far.length/6)),pick(Math.floor(far.length/2)),pick(Math.floor(far.length*2/3))]
+    .filter((s,i,a)=>a.findIndex(t=>t.x===s.x&&t.y===s.y)===i);
+  while(stars.length<3)stars.push(pick(stars.length+2));
+  px=0;py=0;hasKey=false;gotStars=0;moves=0;hints=3;hintPath=[];seconds=0;rot=0;
+  optimal=Math.max(1,dist[goal.x+","+goal.y]);
+  localStorage.setItem(CFG.slug+"-level",String(level));
+  $("win").style.display="none";msg("Collect 3 stars and the key, then reach the 🧠 brain!");
+  clearInterval(timer);timer=setInterval(()=>{seconds++;$("tm").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")},1000);
+  hud();draw();
+}
+function hud(){$("lv").textContent=level;$("sc").textContent=gotStars;$("key").textContent=hasKey?"Yes":"No";
+  $("mv").textContent=moves;$("hints").textContent=hints;$("tm").textContent="0:00"}
+function msg(t){$("msg").textContent=t}
+// Warp grid coords (0..n) to canvas coords, per game shape.
+function warp(gx,gy){
+  const n=maze.n,S=720,pad=46,u=(S-2*pad)/n;
+  let x=gx,y=gy;
+  switch(CFG.warp){
+    case "cube": x=(gx-gy)*0.5+n*0.5; y=(gx+gy)*0.42+n*0.08; break;
+    case "diamond": x=(gx-gy)*0.5+n*0.5; y=(gx+gy)*0.5; break;
+    case "hex": x=gx+(gy%2?0.5:0); y=gy*0.88; break;
+    case "pyramid": {const s=0.35+0.65*(gy/n); x=n/2+(gx-n/2)*s; break}
+    case "stair": x=gx*0.84+gy*0.16; y=gy*0.92; break;
+    case "wave": y=gy+Math.sin(gx/n*Math.PI*2)*0.55; break;
+    case "bridge": y=gy*0.82-Math.sin(gx/n*Math.PI)*1.2+1.2; break;
+    case "tunnel": case "vortex": case "spiral": {
+      const cx=gx-n/2,cy=gy-n/2,r=Math.hypot(cx,cy),a=Math.atan2(cy,cx);
+      const twist=CFG.warp==="spiral"?r*0.16:CFG.warp==="vortex"?r*0.30:0;
+      const shrink=CFG.warp==="tunnel"?0.82:0.72;
+      x=n/2+Math.cos(a+twist)*r*shrink; y=n/2+Math.sin(a+twist)*r*shrink; break}
+  }
+  // view rotation (Rotate button)
+  for(let i=0;i<rot;i++){const t=x;x=n-y;y=t}
+  return[pad+x*u,pad+y*u,u];
+}
+function draw(){
+  const n=maze.n;ctx.clearRect(0,0,720,720);
+  const g=ctx.createRadialGradient(360,300,60,360,360,520);
+  g.addColorStop(0,"rgba(124,77,255,.35)");g.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=g;ctx.fillRect(0,0,720,720);
+  // hint path
+  if(hintPath.length){ctx.save();ctx.strokeStyle=CFG.c3;ctx.lineWidth=7;ctx.shadowColor=CFG.c3;ctx.shadowBlur=16;
+    ctx.beginPath();let p=warp(px+.5,py+.5);ctx.moveTo(p[0],p[1]);
+    for(const c of hintPath){p=warp(c[0]+.5,c[1]+.5);ctx.lineTo(p[0],p[1])}ctx.stroke();ctx.restore()}
+  // walls
+  ctx.save();ctx.lineCap="round";
+  for(let pass=0;pass<2;pass++){
+    ctx.strokeStyle=pass?CFG.c1:CFG.c2;ctx.lineWidth=pass?3.5:8;
+    ctx.shadowColor=pass?CFG.c1:CFG.c2;ctx.shadowBlur=pass?10:20;ctx.globalAlpha=pass?1:.55;
+    ctx.beginPath();
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=maze.cells[y][x];
+      const seg=(x1,y1,x2,y2)=>{const a=warp(x1,y1),b=warp(x2,y2);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])};
+      if(c.w[0])seg(x,y,x+1,y); if(c.w[3])seg(x,y,x,y+1);
+      if(x===n-1&&c.w[1])seg(x+1,y,x+1,y+1); if(y===n-1&&c.w[2])seg(x,y+1,x+1,y+1);}
+    ctx.stroke();}
+  ctx.restore();
+  const emoji=(e,x,y,size)=>{const p=warp(x+.5,y+.5);ctx.save();ctx.font=size+"px serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowColor="#fff";ctx.shadowBlur=14;
+    ctx.fillText(e,p[0],p[1]);ctx.restore()};
+  const u=warp(0,0)[2];
+  for(const s of stars)if(!s.got)emoji("⭐",s.x,s.y,Math.min(40,u*.62));
+  if(!hasKey)emoji("🔑",keyPos.x,keyPos.y,Math.min(40,u*.62));
+  emoji(hasKey?"🧠":"🔒",goal.x,goal.y,Math.min(48,u*.78));
+  // player: glossy brain ball
+  const p=warp(px+.5,py+.5),r=Math.min(26,u*.34);
+  const bg=ctx.createRadialGradient(p[0]-r*.4,p[1]-r*.4,r*.15,p[0],p[1],r);
+  bg.addColorStop(0,"#ffffff");bg.addColorStop(.45,CFG.c3);bg.addColorStop(1,CFG.c2);
+  ctx.save();ctx.shadowColor=CFG.c3;ctx.shadowBlur=24;ctx.fillStyle=bg;
+  ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();ctx.restore();
+  emoji("🧠",px,py,Math.min(30,u*.5));
+}
+function move(dx,dy){
+  // map screen direction through view rotation
+  for(let i=0;i<rot;i++){const t=dx;dx=-dy;dy=t}
+  const D={"0,-1":0,"1,0":1,"0,1":2,"-1,0":3};
+  if(maze.cells[py][px].w[D[dx+","+dy]]){beep(140,.08);return}
+  px+=dx;py+=dy;moves++;hintPath=[];beep(520,.06);
+  for(const s of stars)if(!s.got&&s.x===px&&s.y===py){s.got=true;gotStars++;beep(880,.15);msg("⭐ Star collected! "+gotStars+"/3")}
+  if(!hasKey&&keyPos.x===px&&keyPos.y===py){hasKey=true;beep(990,.2);msg("🔑 Key found! Now reach the brain!")}
+  if(goal.x===px&&goal.y===py){
+    if(!hasKey){msg("🔒 Locked! Find the golden key first!");beep(200,.15)}
+    else return win();
+  }
+  hud();draw();
+}
+function win(){
+  clearInterval(timer);beep(784,.2);setTimeout(()=>beep(1046,.3),160);
+  const ratio=moves/Math.max(1,optimal);
+  const st=gotStars===3&&ratio<2.2?3:gotStars>=2||ratio<3?2:1;
+  $("wstars").textContent="⭐".repeat(st)+"☆".repeat(3-st);
+  $("wtext").textContent="Level "+level+" • Moves "+moves+" • Stars "+gotStars+"/3 • Time "+$("tm").textContent;
+  $("win").style.display="flex";
+  if(level===unlocked&&unlocked<30){unlocked++;localStorage.setItem(CFG.slug+"-unlocked",String(unlocked))}
+  try{window.AndroidAds&&AndroidAds.maybeInterstitial()}catch(e){}
+  hud();draw();
+}
+function doHint(){
+  const{prev,dist}=bfs(maze,px,py);
+  let targets=stars.filter(s=>!s.got).map(s=>[s.x,s.y]);
+  if(!hasKey)targets.push([keyPos.x,keyPos.y]); else targets.push([goal.x,goal.y]);
+  targets.sort((a,b)=>dist[a[0]+","+a[1]]-dist[b[0]+","+b[1]]);
+  const t=targets[0];if(!t)return;
+  hintPath=(pathTo(prev,px,py,t[0],t[1])||[]).slice(0,6);
+  msg("💡 Follow the glowing path!");beep(700,.1);draw();
+}
+$("hint").onclick=()=>{
+  if(hints>0){hints--;hud();doHint();return}
+  msg("Watch a short ad for a free hint…");
+  window.__hintPending=true;
+  try{if(window.AndroidAds)AndroidAds.showRewarded();else throw 0}catch(e){window.onRewardUnavailable()}
+};
+window.onRewardEarned=()=>{if(window.__hintPending){window.__hintPending=false;hints++;hud();$("hint").click()}};
+window.onRewardUnavailable=()=>{if(window.__hintPending){window.__hintPending=false;hints++;hud();$("hint").click()}};
+window.onRewardDismissed=()=>{window.__hintPending=false};
+$("restart").onclick=()=>start(level);
+$("rotate").onclick=()=>{rot=(rot+1)%4;beep(440,.08);draw()};
+$("prev").onclick=()=>start(level-1);
+$("nextlv").onclick=()=>{if(level<unlocked)start(level+1);else msg("🔒 Finish this level to unlock the next!")};
+$("next").onclick=()=>start(level>=30?1:level+1);
+$("sound").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"🔊":"🔇"};
+document.querySelectorAll(".dpad button").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.d.split(",").map(Number);move(a,c)});
+document.addEventListener("keydown",e=>{
+  const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(k){e.preventDefault();move(k[0],k[1])}});
+let tx=0,ty=0;
+cv.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+cv.addEventListener("touchend",e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.hypot(dx,dy)<24)return;
+  if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1,0);else move(0,dy>0?1:-1)},{passive:true});
+start(Math.min(level,unlocked));
+}
+</script></body></html>
